@@ -138,15 +138,15 @@
 
 								<article>
 									<header>
-										<span class="date">Apr 2026 – Present</span>
-										<h2>Casualty Detection Model Training &amp; Label Review Platform — AirLab, CMU</h2>
+										<span class="date">2026</span>
+										<h2>Aerial Casualty Detection</h2>
 									</header>
-									<a href="casualty-training.html" class="image fit"><img src="images/label_review_ui_outer.jpeg" alt="Label review app — first-pass review of SAM3-generated casualty detection labels on aerial imagery" /></a>
-									<p>Reproducible training and evaluation pipelines for YOLO and RF-DETR casualty-detection models,
-										built for the DARPA Triage Challenge at AirLab, CMU. Fine-tuned RF-DETR on historical
-										field data, achieving F1 +0.0919 and AP50 +0.1432 over the baseline. Also designed and deployed
-										a self-hosted, multi-user web app for reviewing SAM3-generated labels — supporting rapid first-pass
-										triage, expert correction, verification, and YOLO-format export.</p>
+									<a href="casualty-training.html" class="image fit"><img src="images/detector_compare_lion.jpg" alt="Four casualty detectors compared on one aerial frame" /></a>
+									<p>RF-DETR 2XL detectors for drone RGB and thermal cameras, deployed at the 2026
+										DARPA Triage Challenge Finals. Built from 218K+ curated flight frames with SAM3 labels, a
+										human review app, day-level splits, hard-example mining, and a class-masked loss that keeps
+										vehicle detection without vehicle labels. Thermal F0.5 rose from 0.195 to 0.496 against the
+										GroundingDINO detector used before.</p>
 									<ul class="actions special">
 										<li><a href="casualty-training.html" class="button">Learn more</a></li>
 									</ul>

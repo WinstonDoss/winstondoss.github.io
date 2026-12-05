@@ -6,357 +6,543 @@
 -->
 <html>
 	<head>
-		<title>Casualty Detection Model Training &amp; Label Review Platform — AirLab, CMU</title>
+		<title>Aerial Casualty Detection | Winston Doss</title>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="description" content="RF-DETR casualty detectors for drone RGB and thermal cameras, from data curation to the 2026 DARPA Triage Challenge Finals." />
 		<link rel="stylesheet" href="assets/css/main.css" />
 		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
 		<style>
-			/* Image gallery — horizontal flex, responsive */
-			#gallery {
-				display: flex;
-				gap: 20px;
-				flex-wrap: wrap;
+			:root {
+				--accent: #18bfef;
+				--ink: #212931;
+				--muted: #717981;
+				--line: #dcdcdc;
+				--panel: #f6f8fa;
+				--ours: #2a78d6;
 			}
 
-			#gallery article {
-				flex: 1 1 45%;
+			.lede { font-size: 1.1em; line-height: 1.8; }
+
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1em;
+				margin: 2em 0 2.5em 0;
+			}
+			.stat {
+				border-top: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1em 0.9em 1em;
+			}
+			.stat .num {
+				display: block;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+				font-size: 1.7em;
+				font-weight: 900;
+				color: var(--ink);
+				line-height: 1.1;
+				white-space: nowrap;
+			}
+			.stat .lbl {
+				display: block;
+				font-size: 0.8em;
+				color: var(--muted);
+				line-height: 1.4;
+				margin-top: 0.35em;
 			}
 
-			#gallery img {
-				width: 100%;
-				height: auto;
-			}
-
-			#gallery p {
+			.diagram { margin: 1.5em 0 0.5em 0; }
+			.diagram svg { width: 100%; height: auto; display: block; }
+			.caption, figure figcaption {
 				text-align: center;
-				margin-top: 0.5em;
 				font-style: italic;
-				font-size: 0.9em;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin: 0.6em 0 1.5em 0;
+			}
+			figure { margin: 0 0 1.5em 0; }
+			figure img, figure video { width: 100%; display: block; }
+			figure video { background: #000; }
+
+			.stage {
+				display: grid;
+				grid-template-columns: 3.2em 1fr;
+				gap: 0 1.2em;
+				margin-bottom: 2em;
+			}
+			.stage, .stage h3, .stage li { text-align: left; }
+			.stage .idx {
+				width: 2.4em; height: 2.4em;
+				border-radius: 50%;
+				background: var(--ink);
+				color: #fff;
+				font-weight: 900;
+				display: flex; align-items: center; justify-content: center;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+			}
+			.stage h3 { margin: 0.2em 0 0.5em 0; letter-spacing: 0.08em; }
+			.stage p { margin-bottom: 0.8em; }
+			.stage ul { margin-bottom: 0.4em; }
+			.stage ul li { margin-bottom: 0.3em; }
+
+			.callout {
+				background: var(--panel);
+				border-left: 4px solid var(--accent);
+				padding: 1.2em 1.4em;
+				margin: 0 0 2em 0;
+				text-align: left;
+			}
+			.callout h3 { margin: 0 0 0.5em 0; letter-spacing: 0.08em; }
+			.callout p:last-child { margin-bottom: 0; }
+
+			.results th, .results td { text-align: left; vertical-align: middle; }
+			.results td.n, .results th.n { text-align: right; white-space: nowrap; }
+			.results td:first-child { color: var(--ink); font-weight: 600; }
+			.results tr.ours td { background: #eaf3fc; }
+			.results .sub { display: block; font-weight: 400; font-size: 0.85em; color: var(--muted); }
+
+			.gallery {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5em;
+			}
+			.gallery figure { margin: 0; }
+
+			.tags { list-style: none; padding: 0; margin: 0 0 1em 0; display: flex; flex-wrap: wrap; gap: 0.5em; }
+			.tags li {
+				padding: 0.25em 0.8em;
+				border: 1px solid var(--line);
+				font-size: 0.8em;
+				letter-spacing: 0.03em;
+				margin: 0;
 			}
 
-			@media (max-width: 768px) {
-				#gallery article { flex: 1 1 100%; }
+			@media (max-width: 980px) {
+				.stats { grid-template-columns: repeat(2, 1fr); }
 			}
-
-			/* Pipeline / workflow list spacing */
-			.pipeline-list {
-				margin-left: 1.5em;
-			}
-
-			.pipeline-list li {
-				margin-bottom: 0.75em;
-			}
-
-			/* Stack / contribution lists */
-			.role-list li {
-				margin-bottom: 0.5em;
-			}
-
-			/* Mobile-screenshot gallery items — narrower so portrait images don't dominate */
-			.gallery-mobile article {
-				flex: 1 1 28%;
-				max-width: 340px;
-			}
-
-			@media (max-width: 768px) {
-				.gallery-mobile article { flex: 1 1 100%; max-width: 100%; }
+			@media (max-width: 736px) {
+				.gallery { grid-template-columns: 1fr; }
+				.stage { grid-template-columns: 1fr; }
+				.stage .idx { margin-bottom: 0.6em; }
+				.stat .num { font-size: 1.45em; }
+				.diagram { overflow-x: auto; }
+				.diagram svg { min-width: 680px; }
+				.results { font-size: 0.8em; }
+				.results th, .results td { padding: 0.5em 0.45em; line-height: 1.4; }
+				.results th { letter-spacing: 0.05em; }
 			}
 		</style>
 	</head>
 	<body class="is-preload">
 
-		<!-- Wrapper -->
 		<div id="wrapper" class="fade-in">
 
-			<!-- Intro / Hero -->
 			<div id="intro">
-				<h1>Casualty Detection Model Training &amp; Label Review Platform</h1>
-				<p>DARPA Triage Challenge &middot; AirLab, Carnegie Mellon University &middot; Apr 2026 – Present</p>
+				<h1>Aerial Casualty<br />Detection</h1>
+				<p>RF-DETR detectors for drone RGB and thermal cameras, from raw flight logs to the DARPA Triage Challenge Finals<br />
+				Team Chiron &middot; AirLab, Carnegie Mellon University &middot; 2026</p>
 				<ul class="actions">
 					<li><a href="#header" class="button icon solid solo fa-arrow-down scrolly">Explore</a></li>
 				</ul>
 			</div>
 
-			<!-- Header -->
 			<header id="header">
-				<a href="ongoingproject.html" class="logo">Back to Ongoing Projects</a>
+				<a href="ongoingproject.html" class="logo">Back to Projects</a>
 			</header>
 
-			<!-- Nav -->
 			<nav id="nav">
-				<ul class="icons">
+				<ul class="links">
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#method">Method</a></li>
+					<li><a href="#results">Results</a></li>
+					<li><a href="#review">Label review</a></li>
 				</ul>
 			</nav>
 
-			<!-- Main Content -->
 			<div id="main">
 				<article class="post featured">
 
-					<!-- Overview -->
-					<header class="major">
-						<h2>Overview</h2>
+					<header class="major" id="overview">
+						<h2>Finding people<br />from the air</h2>
 					</header>
 
-					<p>
-						The DARPA Triage Challenge requires autonomous robots to rapidly locate and classify
-						casualties across complex, unstructured environments. Detection quality is a fundamental
-						bottleneck: a model trained on noisy or incorrectly labelled data produces unreliable
-						results in the field regardless of the downstream localization or autonomy stack.
-						As part of Team Chiron at AirLab, Carnegie Mellon University, I built the two systems
-						that address this bottleneck — the model training and evaluation pipelines, and the
-						label review platform that improves the quality of training data before it reaches
-						those pipelines.
+					<p class="lede">
+						At the DARPA Triage Challenge Finals, Team Chiron's drones searched for casualties and streamed
+						their camera video to detectors on the ground. I built the two detectors those streams used: an
+						RGB model for every daytime electro-optical (EO) camera, and a thermal model for the Indago
+						infrared (IR) cameras at night. Both are fine-tuned RF-DETR 2XL transformers. Both were trained
+						only on data the team could trust, chosen by rules fixed before any test frame was scored, and
+						checked for parity after export before they flew.
 					</p>
 
+					<div class="stats">
+						<div class="stat"><span class="num">218K+</span><span class="lbl">aerial frames curated from 171 flight runs</span></div>
+						<div class="stat"><span class="num">.500 &rarr; .603</span><span class="lbl">RGB onboard-camera best F1 against the pretrained model</span></div>
+						<div class="stat"><span class="num">.195 &rarr; .496</span><span class="lbl">thermal F0.5 on the held-out day against GroundingDINO</span></div>
+						<div class="stat"><span class="num">&minus;67%</span><span class="lbl">thermal false detections (43 to 14) on the same day</span></div>
+					</div>
+
 					<p>
-						The work has two complementary pillars. The first is a pair of reproducible,
-						config-driven training pipelines for YOLO and RF-DETR casualty-detection models,
-						paired with an evaluation harness that produces comparable operating-point metrics
-						across model variants. The second is a self-hosted, multi-user web application for
-						reviewing and correcting the SAM3-generated bounding-box labels that feed into
-						training — turning raw auto-annotations into verified, exportable YOLO-format labels
-						the pipelines can trust.
+						A drone sees a casualty as a few dozen pixels on grass, gravel, or a rooftop. The public COCO
+						model misses many of them and also fires on debris. More training data does not fix this by
+						itself. The labels must be correct, the test days must stay unseen, and the model must still
+						detect the vehicles the rest of the system depends on. Most of this project is about getting
+						those three things right.
+					</p>
+
+					<figure>
+						<video controls playsinline preload="metadata" poster="images/detector_compare_lion.jpg">
+							<source src="images/detector_compare_lion.mp4" type="video/mp4">
+						</video>
+						<figcaption>Four detectors on the same lion-site survey flight: pretrained COCO RF-DETR (red), a public-data fine-tune (blue), my private-data fine-tune (green), and the GroundingDINO detector the team used before (white). GroundingDINO gives a duplicate box on the left casualty.</figcaption>
+					</figure>
+
+					<hr />
+
+					<h2 id="method">Method</h2>
+
+					<div class="diagram">
+						<svg viewBox="0 0 960 250" role="img" aria-labelledby="dgT dgD" xmlns="http://www.w3.org/2000/svg">
+							<title id="dgT">Detector training pipeline</title>
+							<desc id="dgD">Eight steps in two rows: collect, label, review, split, mine, weight, fine-tune with a class-masked loss, then select, freeze, and deploy.</desc>
+							<defs>
+								<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+									<path d="M0,0 L10,5 L0,10 z" fill="#717981"/>
+								</marker>
+							</defs>
+							<style>
+								.bx { fill: #ffffff; stroke: #212931; stroke-width: 2; }
+								.bxa { fill: #eaf8fd; stroke: #18bfef; stroke-width: 2.5; }
+								.t { font: 700 15px 'Source Sans Pro', Helvetica, sans-serif; fill: #212931; }
+								.s { font: 400 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #555d65; }
+								.k { font: 700 11px 'Source Sans Pro', Helvetica, sans-serif; fill: #18bfef; letter-spacing: 1px; }
+								.ln { stroke: #717981; stroke-width: 1.8; fill: none; }
+							</style>
+							<text class="k" x="20" y="22">DATA</text>
+							<rect class="bx" x="20" y="32" width="200" height="78" rx="4"/>
+							<text class="t" x="36" y="58">1 Collect</text>
+							<text class="s" x="36" y="78">MCAP flight logs, daytime</text>
+							<text class="s" x="36" y="95">2 fps, SHA-256 + dHash</text>
+							<rect class="bx" x="265" y="32" width="200" height="78" rx="4"/>
+							<text class="t" x="281" y="58">2 Label</text>
+							<text class="s" x="281" y="78">SAM3 box proposals</text>
+							<text class="s" x="281" y="95">two-tier human review</text>
+							<rect class="bx" x="510" y="32" width="200" height="78" rx="4"/>
+							<text class="t" x="526" y="58">3 Review roles</text>
+							<text class="s" x="526" y="78">casualty, healthy, background,</text>
+							<text class="s" x="526" y="95">or unresolved (never negative)</text>
+							<rect class="bx" x="755" y="32" width="185" height="78" rx="4"/>
+							<text class="t" x="771" y="58">4 Split</text>
+							<text class="s" x="771" y="78">whole days and courses</text>
+							<text class="s" x="771" y="95">leakage gate on hashes</text>
+
+							<text class="k" x="20" y="150">TRAINING AND RELEASE</text>
+							<rect class="bx" x="20" y="160" width="200" height="78" rx="4"/>
+							<text class="t" x="36" y="186">5 Mine</text>
+							<text class="s" x="36" y="206">hard negatives and</text>
+							<text class="s" x="36" y="223">hard positives</text>
+							<rect class="bx" x="265" y="160" width="200" height="78" rx="4"/>
+							<text class="t" x="281" y="186">6 Weight</text>
+							<text class="s" x="281" y="206">capped exposure boosts</text>
+							<text class="s" x="281" y="223">fixed exposure budget</text>
+							<rect class="bxa" x="510" y="160" width="200" height="78" rx="4"/>
+							<text class="t" x="526" y="186">7 Fine-tune</text>
+							<text class="s" x="526" y="206">class-masked loss</text>
+							<text class="s" x="526" y="223">COCO head kept</text>
+							<rect class="bxa" x="755" y="160" width="185" height="78" rx="4"/>
+							<text class="t" x="771" y="186">8 Select and ship</text>
+							<text class="s" x="771" y="206">frozen threshold rule</text>
+							<text class="s" x="771" y="223">ONNX, parity, TensorRT</text>
+
+							<path class="ln" d="M220,71 L261,71" marker-end="url(#ah)"/>
+							<path class="ln" d="M465,71 L506,71" marker-end="url(#ah)"/>
+							<path class="ln" d="M710,71 L751,71" marker-end="url(#ah)"/>
+							<path class="ln" d="M847,110 L847,128 L205,128 L205,156" marker-end="url(#ah)"/>
+							<path class="ln" d="M220,199 L261,199" marker-end="url(#ah)"/>
+							<path class="ln" d="M465,199 L506,199" marker-end="url(#ah)"/>
+							<path class="ln" d="M710,199 L751,199" marker-end="url(#ah)"/>
+						</svg>
+					</div>
+					<p class="caption">The pipeline behind the deployed RGB model. The thermal model follows the same rules on a smaller dataset.</p>
+
+					<div class="stage">
+						<div class="idx">1</div>
+						<div>
+							<h3>Collect and catalog every flight</h3>
+							<p>
+								A dataset builder reads the drones' MCAP logs, keeps frames between sunrise and sunset at
+								each site, rejects broken clocks, and samples each camera at 2 fps. Every frame gets a
+								SHA-256 and a perceptual hash (dHash). The result is a catalog of 218,054 frames from 171
+								runs on three platforms: the Lockheed gimbal, Spirit, and Starling.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">2</div>
+						<div>
+							<h3>Label fast, then let people decide</h3>
+							<p>
+								SAM3 proposes person boxes. Reviewers then check every box in the
+								<a href="#review">label review app</a> that I built. Only frames a person accepted count
+								as labels. A second review marks each detection as a casualty, a healthy person,
+								background, or unresolved. Unresolved people are never used as negatives, so the model is
+								never taught that a possible person is background.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">3</div>
+						<div>
+							<h3>Keep the test days unseen</h3>
+							<p>
+								Flights on one day at one site share the same casualties in the same places, so a random
+								split leaks. Splits use whole days at the lion site and whole courses in Texas. A gate
+								compares SHA-256, dHash, and recording time ranges across splits before training starts.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">4</div>
+						<div>
+							<h3>Spend training on the hard cases</h3>
+							<p>
+								The pretrained model runs over the training frames. Its false positives become hard
+								negatives, and its weak or missed true boxes become hard positives. Hard frames get a
+								capped boost in how often they are seen, inside a fixed budget of 16,000 exposures, so no
+								single scene can dominate.
+							</p>
+						</div>
+					</div>
+
+					<div class="callout">
+						<h3>Class-masked loss: train people, keep cars</h3>
+						<p>
+							The rest of the system also uses vehicle detections, but the training data has no vehicle
+							labels. A normal fine-tune would teach the model that every unlabeled car is background. I
+							computed the classification loss on the person column only. The other 90 COCO class rows
+							receive no gradient from the person labels, so the model keeps its pretrained vehicle
+							detection.
+						</p>
+						<p>
+							Across 32 exports, the non-person rows moved by at most 3.4&times;10<sup>&minus;6</sup>
+							(relative), which is weight decay alone. The deployed model found 51 of 58 reviewed cars,
+							against 41 for the pretrained model, with no false car reports.
+						</p>
+					</div>
+
+					<div class="stage">
+						<div class="idx">5</div>
+						<div>
+							<h3>Pick the threshold before the test</h3>
+							<p>
+								A higher mAP does not tell the field team what to set. The rule I used asks a field
+								question: at the false-report rate the team already accepts from the current detector,
+								which threshold finds the most casualties? The rule, the checkpoint, the data, and the
+								code were hash-frozen on development data before the sealed test day was scored.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">6</div>
+						<div>
+							<h3>Ship only what matches</h3>
+							<p>
+								Each model is exported to ONNX and compared with PyTorch box by box. The RGB model ships as
+								FP16 and each drone base station builds its own TensorRT plan. The thermal FP16 export
+								dropped one tiny, low-score person, so the thermal model ships as FP32. An average parity
+								score would have hidden that miss.
+							</p>
+						</div>
+					</div>
+
+					<hr />
+
+					<h2 id="results">Results</h2>
+
+					<h3>RGB detector on held-out days</h3>
+					<p>
+						Casualties found by my fine-tuned model (Ours) at the deployed threshold of 0.74, against the
+						pretrained COCO RF-DETR 2XL (COCO) at its deployed 0.60. Truth is the number of casualties in the
+						set, and FR is false reports. A person reviewed every detection at these points.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Test set</th><th class="n">Truth</th><th class="n">COCO</th><th class="n">FR</th><th class="n">Ours</th><th class="n">FR</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>Lion site, Oct 1<span class="sub">sealed test day, Lockheed gimbal</span></td><td class="n">205</td><td class="n">85</td><td class="n">11</td><td class="n"><b>127</b></td><td class="n">20</td></tr>
+								<tr><td>Spirit, Sep 24</td><td class="n">465</td><td class="n">159</td><td class="n">11</td><td class="n"><b>287</b></td><td class="n">18</td></tr>
+								<tr><td>HMT gimbal suite</td><td class="n">1,704</td><td class="n">938</td><td class="n">4</td><td class="n"><b>1,123</b></td><td class="n">23</td></tr>
+								<tr><td>Starling, Aug 27</td><td class="n">372</td><td class="n">204</td><td class="n">1</td><td class="n"><b>270</b></td><td class="n">2</td></tr>
+								<tr><td>DARPA Event 1 (2024)</td><td class="n">907</td><td class="n">689</td><td class="n">0</td><td class="n"><b>767</b></td><td class="n">0</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<figure>
+						<img src="images/detector_rgb_f05_curves.png" alt="F0.5 against score threshold for the fine-tuned RF-DETR, the pretrained model, and GroundingDINO on three RGB test sets" loading="lazy" />
+						<figcaption>F0.5 against score threshold on three RGB test sets. Blue is the fine-tuned model, gray the pretrained model, orange GroundingDINO. Dots mark each model's deployed threshold.</figcaption>
+					</figure>
+
+					<h3>Thermal detector on held-out days</h3>
+					<p>
+						The thermal model trained on 2,926 frames: the team's reviewed night flights plus HIT-UAV, a
+						public thermal drone set that I re-split by capture date. Each model below runs at its frozen
+						threshold. F0.5 weights precision above recall, because false alarms cost operator time.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Model</th><th class="n">People found</th><th class="n">False</th><th class="n">F0.5</th></tr>
+							</thead>
+							<tbody>
+								<tr><td colspan="4"><span class="sub">Private IR, Oct 1 (23 people)</span></td></tr>
+								<tr class="ours"><td>Thermal RF-DETR (mine)</td><td class="n">13</td><td class="n">14</td><td class="n">.496</td></tr>
+								<tr><td>GroundingDINO (deployed before)</td><td class="n">9</td><td class="n">43</td><td class="n">.195</td></tr>
+								<tr><td>Pretrained COCO RF-DETR</td><td class="n">12</td><td class="n">99</td><td class="n">.129</td></tr>
+								<tr><td colspan="4"><span class="sub">HIT-UAV, Jan 23 (137 people)</span></td></tr>
+								<tr class="ours"><td>Thermal RF-DETR (mine)</td><td class="n">56</td><td class="n">129</td><td class="n">.319</td></tr>
+								<tr><td>GroundingDINO (deployed before)</td><td class="n">0</td><td class="n">178</td><td class="n">0</td></tr>
+								<tr><td>Pretrained COCO RF-DETR</td><td class="n">2</td><td class="n">118</td><td class="n">.016</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<figure>
+						<img src="images/detector_ir_f05_curves.png" alt="F0.5 against score threshold for the thermal RF-DETR, GroundingDINO, and the pretrained model on private and HIT-UAV validation and test days" loading="lazy" />
+						<figcaption>Thermal F0.5 curves. The threshold of 0.3995 came from validation (right) and was frozen before the test days (left) were scored.</figcaption>
+					</figure>
+
+					<p>
+						At the Finals, the RGB model ran on the Starling and Indago EO streams in every daytime run from
+						November 6 to 10, 2026, and the thermal model ran on the Indago IR streams in the night runs of
+						November 8 to 10.
+						The test sets are small, with one sealed lion-site day for RGB and 23 people on the private
+						thermal day, so I report these numbers as counts and not only as rates.
 					</p>
 
 					<hr />
 
-					<!-- Pillar 1: Model Training & Evaluation -->
-					<h2>Model Training &amp; Evaluation</h2>
+					<h2 id="review">Label review platform</h2>
 
 					<p>
-						Both pipelines are designed so that reproducing a training run requires only a
-						config file and a dataset pointer — no manual edits to Python scripts. Evaluation
-						runs the same scoring logic against every run in a batch, producing directly
-						comparable metrics.
+						SAM3 labels save time, but they include false boxes and miss people. I built a self-hosted web
+						app that puts every auto-label in front of a person before it can reach training. It never
+						overwrites the original labels.
 					</p>
 
-					<ol class="pipeline-list">
-						<li>
-							<strong>YOLO training pipeline</strong> — Config-driven (TOML) pipeline for
-							YOLO26 casualty detection. Supports an 80-class COCO head (person at class 0)
-							or a true single-class person head. Handles both standard YOLO bounding-box labels
-							and 9-token quad-polygon labels, converting polygons to axis-aligned boxes
-							transparently. Integrates live Weights &amp; Biases logging. A deterministic
-							dataset preparation step writes a clean cached dataset and YAML before any
-							training begins, keeping source data untouched.
-						</li>
-						<li>
-							<strong>RF-DETR training pipeline</strong> — Multi-profile pipeline supporting
-							both COCO and YOLO dataset layouts, with auto-detection of format. Profiles range
-							from a public-data-only baseline to a fine-tuned run that adds private Gate 2/3
-							field data with stratified 80/20 splitting. A dataset builder records the exact
-							sources, seed, and sampling fractions used, so any run can be reproduced or
-							audited. The active Dump-All fine-tuning run uses the RF-DETR XL architecture
-							on the full historical field dataset. W&B and TensorBoard logging are both
-							supported; periodic held-out evaluation on a separate test set runs at fixed
-							epoch checkpoints during training.
-						</li>
-						<li>
-							<strong>Fine-tuning result</strong> — Fine-tuning RF-DETR on historical field
-							data improved detection performance over the baseline by
-							<strong>F1 +0.0919</strong> and <strong>AP50 +0.1432</strong>.
-						</li>
-						<li>
-							<strong>Evaluation harness</strong> — Batch scorer that discovers training run
-							folders, loads the best checkpoint for each, and runs a confidence threshold
-							sweep with greedy NMS and IoU-based GT matching. Produces best-F1 operating
-							point, AP50, AP50–95, latency percentiles, and peak GPU memory for every run,
-							written to per-run <code>summary.json</code> and an aggregate Excel workbook.
-							Optionally generates visualized prediction overlays at the best-F1 threshold.
-							Supports adding a pretrained COCO baseline as a reference run without any
-							fine-tuned weights.
-						</li>
-						<li>
-							<strong>Checkpoint export</strong> — Training runs produce a
-							<code>checkpoint_best_total.pth</code> artifact. A handoff script bundles
-							the checkpoint, run metadata, and label map into a self-contained artifact
-							directory ready for integration into the deployment pipeline.
-						</li>
-					</ol>
+					<div class="stage">
+						<div class="idx">A</div>
+						<div>
+							<h3>Guided review</h3>
+							<p>
+								A reviewer sees the full frame, then scans it zoomed in along a lawn-mower path with a
+								minimap, then judges each box as Good, Bad, or Unsure. Each frame ends with a full-frame
+								check for missed people. One missed casualty fails the frame.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">B</div>
+						<div>
+							<h3>Two reviewer tiers</h3>
+							<p>
+								Outer reviewers do the fast first pass. Inner reviewers resolve Unsure items, correct the
+								boxes marked Bad, verify those corrections in a second pass, and watch progress on a
+								dashboard. An Inner admin can invite new Outer reviewers with single-use links.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">C</div>
+						<div>
+							<h3>Built for team use</h3>
+							<p>
+								Python and Gunicorn behind Caddy for HTTPS, deployed with Docker Compose. Review state is
+								file-backed, so sessions survive restarts. Accounts have roles, passwords are salted
+								hashes, sessions expire after 12 hours, and backups go to AirLab storage every hour. Export
+								writes YOLO labels to a timestamped folder only when every queue is empty.
+							</p>
+						</div>
+					</div>
+
+					<div class="gallery">
+						<figure>
+							<img src="images/label_review_ui_outer.jpeg" alt="First-pass review of SAM3 boxes on an aerial crash-site frame with Bad, Unsure, and Good buttons" loading="lazy" />
+							<figcaption>First-pass review: Good, Bad, or Unsure for each SAM3 box</figcaption>
+						</figure>
+						<figure>
+							<img src="images/label_review_ui_correction.jpeg" alt="Inner reviewer correcting a bounding box" loading="lazy" />
+							<figcaption>Inner review: correcting a box marked Bad</figcaption>
+						</figure>
+						<figure>
+							<img src="images/label_review_dataset_chooser.png" alt="Dataset chooser listing the published review datasets" loading="lazy" />
+							<figcaption>Datasets published for review</figcaption>
+						</figure>
+						<figure>
+							<img src="images/detector_compare_lion.jpg" alt="Four detectors compared on one aerial frame" loading="lazy" />
+							<figcaption>Still from the four-detector comparison</figcaption>
+						</figure>
+					</div>
 
 					<hr />
 
-					<!-- Pillar 2: Label Review Platform -->
-					<h2>Label Review Platform</h2>
+					<h2>My role</h2>
 
 					<p>
-						SAM3-generated labels automate the bulk of annotation work but introduce errors
-						that degrade model quality if left uncorrected. The label review platform is a
-						self-hosted web application that routes those labels through a structured
-						human-review workflow before export, without overwriting the original label files.
+						I owned the aerial detectors end to end. I built the dataset builder and catalog, the label review
+						app, the split and leakage checks, hard-example mining and weighting, and the class-masked loss. I
+						ran the training and evaluation on the lab GPUs, set the selection rules, exported and checked the
+						models, and handed them to the team for the Finals. I also wrote the technical summaries for both
+						detectors.
 					</p>
 
-					<ol class="pipeline-list">
-						<li>
-							<strong>Architecture</strong> — Single-instance Python/Gunicorn web server,
-							deployed via Docker Compose with Caddy as a TLS-terminating reverse proxy for
-							internet-facing use. Review state is file-backed and protected by an in-process
-							lock, so review sessions survive server restarts and resume exactly where they
-							left off. Multi-dataset support: each direct child of the configured datasets
-							directory is a standard YOLO dataset root; an admin publishes available datasets
-							without restarting the service.
-						</li>
-						<li>
-							<strong>Review workflow</strong> — Reviewers work through images one at a time.
-							The app starts with a full-frame preview, then guides the reviewer through a
-							zoomed lawn-mower scan with a minimap, then zooms into each existing box for
-							a per-instance <em>Good / Bad / Unsure</em> verdict. Each frame ends with a
-							full-frame missing- and false-label check.
-						</li>
-						<li>
-							<strong>Outer / Inner triage roles</strong> — Outer reviewers complete the
-							first-pass sweep, drawing from an automatically managed pocket of images.
-							Inner reviewers handle the expert work: resolving <em>Unsure</em> items,
-							correcting boxes marked <em>Bad</em>, verifying those corrections in a second
-							pass, and monitoring overall dataset progress through a dashboard. An Inner
-							admin can generate single-use Outer invitation links for onboarding
-							additional first-pass reviewers.
-						</li>
-						<li>
-							<strong>Export</strong> — Once all items are accepted, a single export
-							action writes reviewed labels and review metadata under a timestamped
-							<code>review_outputs/</code> subdirectory in YOLO format, leaving the
-							original labels untouched. Export is blocked until all queues are empty.
-						</li>
-						<li>
-							<strong>Deployment</strong> — Deployed for team use with role-based accounts,
-							HTTPS-only authenticated sessions, and hourly backups to AirLab network storage.
-							Passwords are stored as salted hashes; sessions expire after 12 hours; disabling
-							an account immediately invalidates its active sessions.
-						</li>
-					</ol>
-
-					<hr />
-
-					<!-- Media Gallery -->
-					<h2>Project Images</h2>
-
-					<section id="gallery" class="gallery-mobile">
-
-						<article>
-							<a class="image">
-								<img src="images/label_review_ui_outer.jpeg"
-									 alt="Label review app — first-pass review showing an aerial crash-site image with SAM3-generated bounding boxes and Bad / Unsure / Good triage buttons" />
-							</a>
-							<p>First-pass (Outer) review — per-instance Bad / Unsure / Good triage on an aerial crash-site frame from the DARPA Triage Challenge dataset</p>
-						</article>
-
-						<article>
-							<a class="image">
-								<img src="images/label_review_ui_correction.jpeg"
-									 alt="Label review app — correction view showing a bad-box indicator and Correct / Pan-Zoom / Edit Box / Save controls on an aerial image" />
-							</a>
-							<p>Correction view — bad-box indicator (red !) with Correct / Pan-Zoom / Edit Box / Save controls for Inner-circle label fixing</p>
-						</article>
-
-						<article>
-							<a class="image">
-								<img src="images/label_review_dataset_chooser.png"
-									 alt="Label review app — dataset chooser modal showing two published YOLO datasets available for review" />
-							</a>
-							<p>Multi-dataset chooser — published YOLO datasets selectable without restarting the service</p>
-						</article>
-
-					</section>
-
-					<section id="gallery" style="margin-top: 1.5em;">
-
-						<article>
-							<a class="image">
-								<img src="images/graphs.png"
-									 alt="RF-DETR evaluation curves — Recall-Confidence and Precision-Recall plots for fine-tuned model on the casualty detection test set" />
-							</a>
-							<p>RF-DETR evaluation — Recall-Confidence and Precision-Recall curves on the casualty detection test set</p>
-						</article>
-
-						<article>
-							<a class="image">
-								<img src="images/detections.png"
-									 alt="YOLO bounding-box detections on casualty imagery — person lying on ground detected across multiple training frames" />
-							</a>
-							<p>YOLO detection output — casualty bounding boxes across a sample of training frames</p>
-						</article>
-
-					</section>
-
-					<hr />
-
-					<!-- My Contribution -->
-					<h2>My Contribution</h2>
-
-					<ul class="role-list">
-						<li>Designed and built the reproducible YOLO training pipeline with config-driven dataset preparation, COCO/polygon label handling, and W&B integration</li>
-						<li>Designed and built the reproducible RF-DETR training pipeline with multi-profile dataset construction, stratified private-data mixing, and periodic held-out evaluation</li>
-						<li>Built the batch evaluation harness: confidence sweep, AP50/AP50–95, best-F1 operating point, latency profiling, and aggregate Excel reporting</li>
-						<li>Fine-tuned RF-DETR on historical field data, achieving F1 +0.0919 and AP50 +0.1432 over the baseline</li>
-						<li>Designed and implemented the label review web application end-to-end: review workflow engine, Outer/Inner role model, multi-dataset support, and YOLO-format export</li>
-						<li>Deployed the label review platform for team use with Docker Compose, Caddy TLS, role-based accounts, and automated hourly backups</li>
-					</ul>
-
-					<hr />
-
-					<!-- Tech Stack -->
-					<h2>Tech Stack</h2>
-
-					<ul class="role-list">
+					<ul class="tags">
+						<li>PyTorch</li>
+						<li>RF-DETR</li>
+						<li>DINOv2</li>
+						<li>SAM3</li>
+						<li>GroundingDINO</li>
+						<li>ONNX</li>
+						<li>TensorRT</li>
+						<li>Weights &amp; Biases</li>
 						<li>Python</li>
-						<li>YOLO (Ultralytics YOLO26) &middot; RF-DETR (XL / 2XL)</li>
-						<li>Weights &amp; Biases &middot; TensorBoard</li>
-						<li>Flask &middot; Gunicorn</li>
-						<li>Docker Compose &middot; Caddy</li>
-						<li>YOLO dataset format (bounding-box &amp; polygon labels)</li>
-						<li>TOML configuration</li>
+						<li>Docker</li>
+						<li>Gunicorn &middot; Caddy</li>
 					</ul>
-
-					<hr />
-
-					<!-- Status -->
-					<h2>Status</h2>
-
-					<p>
-						Active research engineering work. Both pipelines and the label review platform are
-						in ongoing use for DARPA Triage Challenge model development at AirLab,
-						Carnegie Mellon University (Apr 2026 – Present). Label review sessions are
-						deployed and actively used by Team Chiron for improving the quality of
-						SAM3-generated training annotations.
-					</p>
 
 				</article>
 			</div>
 
-			<!-- Footer -->
 			<footer id="footer">
 				<section class="split contact">
 					<section class="alt">
-						<h3>Address</h3>
-						<p>6637 Wilkins Avenue, Apartment 2, Pittsburgh, PA - 15217 </p>
-					</section>
-					<section>
-						<h3>Phone</h3>
-						<p><a href="#">+1 617 631 0925</a></p>
+						<h3>Contact</h3>
+						<p>If you would like to know more about this project, please reach out.</p>
 					</section>
 					<section>
 						<h3>Email</h3>
-						<p><a href="#">winston.doss@gmail.com</a></p>
-					</section>
-					<section>
-						<h3>Social</h3>
-						<ul class="icons alt">
-							<li><a href="https://www.linkedin.com/in/winston-doss-3b126a226/" class="icon brands alt fa-linkedin"><span class="label">Linkedin</span></a></li>
-						</ul>
+						<p><a href="mailto:winston.doss@gmail.com">winston.doss@gmail.com</a></p>
 					</section>
 				</section>
 			</footer>
 
-			<!-- Copyright -->
 			<div id="copyright">
-				<ul><li>&copy; Untitled</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+				<ul><li>&copy; Winston Doss</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
 			</div>
 
 		</div>
 
-		<!-- Scripts -->
 		<script src="assets/js/jquery.min.js"></script>
 		<script src="assets/js/jquery.scrollex.min.js"></script>
 		<script src="assets/js/jquery.scrolly.min.js"></script>
