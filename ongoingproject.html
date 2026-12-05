@@ -154,16 +154,14 @@
 
 								<article>
 									<header>
-										<span class="date">Oct 2025 – Jun 2026</span>
-										<h2>Casualty 3D Localization Stack — AirLab, CMU</h2>
+										<span class="date">2025 – 2026</span>
+										<h2>Casualty 3D Localization on Spot</h2>
 									</header>
 									<a href="darpa.html" class="image fit"><img src="images/casualty_field_spot.jpeg" alt="Spot robot at DARPA Triage Challenge field test" /></a>
-									<p>ROS 2 perception pipeline on a Boston Dynamics Spot robot for real-time 3D casualty
-										localization, built for the DARPA Triage Challenge with Team Chiron at AirLab, CMU.
-										Detects casualties using a fine-tuned RF-DETR model across six RGB camera streams, then
-										projects 2D bounding boxes into the LiDAR point cloud for clustering, filtering, and 3D
-										ground contact estimation. Tracked positions are maintained in the SLAM/odometry frame
-										and deployed on-robot via Dockerized launch with live Foxglove visualization.</p>
+									<p>A 360&deg; ROS 2 perception stack for Team Chiron's Boston Dynamics Spot in the DARPA
+										Triage Challenge. RF-DETR finds people in all six camera streams, a LiDAR box localizer
+										scores point clusters to place each person on the ground, and a tracker keeps one confirmed
+										track per person in the SLAM frame for autonomy and DARPA GPS reports.</p>
 									<ul class="actions special">
 										<li><a href="darpa.html" class="button">Learn more</a></li>
 									</ul>

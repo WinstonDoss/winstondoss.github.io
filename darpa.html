@@ -6,337 +6,507 @@
 -->
 <html>
 	<head>
-		<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-		<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-		<title>Casualty 3D Localization Stack — AirLab, CMU</title>
+		<title>Casualty 3D Localization on Spot | Winston Doss</title>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="description" content="360-degree ROS 2 casualty detection, LiDAR localization, and tracking on Boston Dynamics Spot for the DARPA Triage Challenge." />
 		<link rel="stylesheet" href="assets/css/main.css" />
 		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
 		<style>
-			/* Video gallery — horizontal flex, responsive */
-			#video-section {
-				display: flex;
-				justify-content: space-between;
-				gap: 20px;
-				flex-wrap: wrap;
+			:root {
+				--accent: #18bfef;
+				--ink: #212931;
+				--muted: #717981;
+				--line: #dcdcdc;
+				--panel: #f6f8fa;
 			}
 
-			#video-section article {
-				flex: 1;
-				max-width: 45%;
+			.lede { font-size: 1.1em; line-height: 1.8; }
+
+			/* Key numbers */
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1em;
+				margin: 2em 0 2.5em 0;
+			}
+			.stat {
+				border-top: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1em 0.9em 1em;
+			}
+			.stat .num {
+				display: block;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+				font-size: 1.9em;
+				font-weight: 900;
+				color: var(--ink);
+				line-height: 1.1;
+			}
+			.stat .lbl {
+				display: block;
+				font-size: 0.8em;
+				color: var(--muted);
+				line-height: 1.4;
+				margin-top: 0.35em;
 			}
 
-			#video-section h2 {
+			/* Pipeline diagram */
+			.diagram { margin: 1.5em 0 0.5em 0; }
+			.diagram svg { width: 100%; height: auto; display: block; }
+			.caption {
 				text-align: center;
-				width: 100%;
-			}
-
-			video {
-				width: 100%;
-				max-height: 1200px;
-				object-fit: cover;
-			}
-
-			#video-section p {
-				text-align: center;
-				margin-top: 0.5em;
 				font-style: italic;
-				font-size: 0.9em;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin: 0.6em 0 1.5em 0;
 			}
 
-			@media (max-width: 768px) {
-				#video-section {
-					flex-direction: column;
-					align-items: center;
-				}
-				#video-section article {
-					max-width: 100%;
-					margin-bottom: 20px;
-				}
+			/* Stage cards */
+			.stage {
+				display: grid;
+				grid-template-columns: 3.2em 1fr;
+				gap: 0 1.2em;
+				margin-bottom: 2em;
 			}
-
-			/* Image gallery */
-			#gallery {
-				display: flex;
-				gap: 20px;
-				flex-wrap: wrap;
+			.stage .idx {
+				width: 2.4em; height: 2.4em;
+				border-radius: 50%;
+				background: var(--ink);
+				color: #fff;
+				font-weight: 900;
+				display: flex; align-items: center; justify-content: center;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
 			}
+			.stage, .stage h3, .stage li { text-align: left; }
+			.stage h3 { margin: 0.2em 0 0.5em 0; letter-spacing: 0.08em; }
+			.stage p { margin-bottom: 0.8em; }
+			.stage ul { margin-bottom: 0.4em; }
+			.stage ul li { margin-bottom: 0.3em; }
 
-			#gallery article {
-				flex: 1 1 45%;
-			}
-
-			#gallery img {
+			/* Feature video */
+			.feature { margin: 0; }
+			.feature video {
 				width: 100%;
-				height: auto;
+				display: block;
+				background: #000;
 			}
 
-			#gallery p {
+			/* Media grid */
+			.media-grid {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5em;
+			}
+			.media-grid figure { margin: 0; }
+			.media-grid video, .media-grid img {
+				width: 100%;
+				display: block;
+				background: #000;
+			}
+			.media-grid figcaption, .feature figcaption {
 				text-align: center;
-				margin-top: 0.5em;
 				font-style: italic;
-				font-size: 0.9em;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin-top: 0.5em;
 			}
 
-			@media (max-width: 768px) {
-				#gallery article { flex: 1 1 100%; }
+			/* Results table */
+			.results th, .results td { text-align: left; }
+			.results td:first-child { color: var(--ink); font-weight: 600; }
+			.results td:last-child { white-space: nowrap; }
+
+			.tags { list-style: none; padding: 0; margin: 0 0 1em 0; display: flex; flex-wrap: wrap; gap: 0.5em; }
+			.tags li {
+				padding: 0.25em 0.8em;
+				border: 1px solid var(--line);
+				font-size: 0.8em;
+				letter-spacing: 0.03em;
+				margin: 0;
 			}
 
-			/* Pipeline list spacing */
-			.pipeline-list {
-				margin-left: 1.5em;
+			@media (max-width: 980px) {
+				.stats { grid-template-columns: repeat(2, 1fr); }
 			}
-
-			.pipeline-list li {
-				margin-bottom: 0.75em;
-			}
-
-			/* Stack / contribution lists */
-			.role-list li {
-				margin-bottom: 0.5em;
+			@media (max-width: 736px) {
+				.media-grid { grid-template-columns: 1fr; }
+				.stage { grid-template-columns: 1fr; }
+				.stage .idx { margin-bottom: 0.6em; }
+				.stat .num { font-size: 1.6em; }
+				.diagram { overflow-x: auto; }
+				.diagram svg { min-width: 680px; }
 			}
 		</style>
 	</head>
 	<body class="is-preload">
 
-		<!-- Wrapper -->
 		<div id="wrapper" class="fade-in">
 
-			<!-- Intro / Hero -->
+			<!-- Intro -->
 			<div id="intro">
-				<h1>Casualty 3D Localization Stack</h1>
-				<p>DARPA Triage Challenge &middot; AirLab, Carnegie Mellon University &middot; Oct 2025 – Jun 2026</p>
+				<h1>Casualty 3D Localization<br />on Spot</h1>
+				<p>360&deg; camera&ndash;LiDAR perception for the DARPA Triage Challenge<br />
+				Team Chiron &middot; AirLab, Carnegie Mellon University &middot; 2025&ndash;2026</p>
 				<ul class="actions">
 					<li><a href="#header" class="button icon solid solo fa-arrow-down scrolly">Explore</a></li>
 				</ul>
 			</div>
 
-			<!-- Header -->
 			<header id="header">
-				<a href="ongoingproject.html" class="logo">Back to Ongoing Projects</a>
+				<a href="ongoingproject.html" class="logo">Back to Projects</a>
 			</header>
 
-			<!-- Nav -->
 			<nav id="nav">
-				<ul class="icons">
+				<ul class="links">
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#pipeline">Pipeline</a></li>
+					<li><a href="#results">Results</a></li>
+					<li><a href="#media">Media</a></li>
 				</ul>
 			</nav>
 
-			<!-- Main Content -->
 			<div id="main">
 				<article class="post featured">
 
 					<!-- Overview -->
-					<header class="major">
-						<h2>Overview</h2>
+					<header class="major" id="overview">
+						<h2>Finding casualties<br />in 3D, in real time</h2>
 					</header>
 
-					<p>
-						The DARPA Triage Challenge tasks autonomous ground robots with rapidly locating and triaging
-						casualties across large, complex environments. As part of Team Chiron at AirLab,
-						Carnegie Mellon University, I built the ROS 2 perception pipeline responsible for detecting
-						casualties and reporting their 3D positions to the downstream autonomy stack in real time.
-						The system ran on a Boston Dynamics Spot quadruped during field preparations from
-						October 2025 through June 2026.
+					<p class="lede">
+						In the DARPA Triage Challenge, robots search a disaster scene, find casualties, and report
+						where each person is. On Team Chiron's Boston Dynamics Spot, I built the ROS 2 stack that does
+						the finding. It watches all six Spot cameras at once, uses the Ouster LiDAR to put each detected
+						person at a 3D position on the ground, and keeps one stable track per person in the robot's
+						SLAM frame. The autonomy stack uses these tracks to plan inspections, and the tracker sends
+						confirmed casualties to the basestation as GPS reports.
 					</p>
 
+					<div class="stats">
+						<div class="stat"><span class="num">360&deg;</span><span class="lbl">coverage from 6 Spot cameras (5 body + arm)</span></div>
+						<div class="stat"><span class="num">~3&nbsp;ms</span><span class="lbl">RF-DETR TensorRT FP16 inference per camera frame</span></div>
+						<div class="stat"><span class="num">0</span><span class="lbl">dropped measurements: 145 of 145 used exact-time TF in rosbag replay</span></div>
+						<div class="stat"><span class="num">2</span><span class="lbl">Spot robots running the stack beside autonomy on the onboard Jetson</span></div>
+					</div>
+
 					<p>
-						The core engineering challenge was producing reliable, low-latency 3D casualty positions
-						from noisy sensor data across six simultaneous camera streams while the robot moved through
-						unstructured terrain. The pipeline integrates object detection, LiDAR-based depth estimation,
-						and a tracking layer that outputs stable positions in the robot's SLAM/odometry frame,
-						ready for downstream planning and reporting.
+						The hard part is not detection. A 2D box says that a person is in an image, not where the person
+						is. The robot walks while it looks, the cameras and the LiDAR sample at different times, and a box
+						around a person lying on the floor also contains floor, walls, and debris. Most of the work in this
+						project went into turning a box into a trustworthy point on the map.
 					</p>
 
 					<hr />
 
 					<!-- Pipeline -->
-					<h2>Pipeline</h2>
+					<h2 id="pipeline">Pipeline</h2>
 
 					<p>
-						The stack is composed of three ROS 2 nodes operating as a detection–localization–tracking
-						chain, deployed on-robot inside a Dockerized container:
+						Three ROS 2 nodes form a chain: detection, localization, and tracking. They run in a Docker
+						container on the Spot auto computer, so camera and LiDAR data stay on the machine.
 					</p>
 
-					<ol class="pipeline-list">
-						<li>
-							<strong>Detection</strong> — A fine-tuned RF-DETR model runs inference
-							across all six onboard RGB camera streams simultaneously. Each frame produces
-							2D bounding boxes with confidence scores for detected casualties,
-							which are passed to the localization service.
-						</li>
-						<li>
-							<strong>LiDAR Projection &amp; Clustering</strong> — For each 2D bounding box,
-							the LiDAR point cloud is projected into the camera frame and the points falling
-							inside the box are extracted. These points are clustered and scored against
-							several criteria — point density, spatial extent, depth consistency, and
-							bounding box alignment — to isolate the best candidate cluster for the
-							detected person.
-						</li>
-						<li>
-							<strong>3D Ground Contact Estimation</strong> — The selected cluster is used
-							to compute a 3D ground contact point, giving the casualty's position relative
-							to the robot body. A geometry-based fallback using camera TF transforms and
-							bounding box pitch offset handles cases where LiDAR returns inside the box
-							are too sparse.
-						</li>
-						<li>
-							<strong>Tracking</strong> — A tracker node consumes the stream of 3D position
-							measurements, associates each one with an existing track via distance-based
-							nearest-neighbour matching, and averages positions over a sliding window for
-							robustness. Tracks are continuously transformed into the SLAM/odometry frame
-							so that published positions remain valid as the robot moves.
-							The tracker publishes a <code>TrackedHumanArray</code> at approximately 10 Hz
-							for downstream planning.
-						</li>
-						<li>
-							<strong>Deployment &amp; Visualization</strong> — The full pipeline runs
-							on-robot in a Dockerized container with a tmux-managed launch workflow.
-							Annotated camera streams and live 3D casualty markers are visualized in
-							Foxglove, enabling real-time monitoring and debugging during field runs.
-						</li>
-					</ol>
+					<div class="diagram">
+						<svg viewBox="0 0 960 300" role="img" aria-labelledby="dgTitle dgDesc" xmlns="http://www.w3.org/2000/svg">
+							<title id="dgTitle">Casualty localization pipeline</title>
+							<desc id="dgDesc">Six cameras feed RF-DETR detection. Each box goes to the localization service, which projects a time-matched Ouster cloud into the camera, clusters the points in the box, and scores the clusters. If LiDAR fails, a camera ground ray is used. The ground point goes to the tracker, which confirms and merges tracks in the SLAM frame and publishes tracked humans and DARPA reports.</desc>
+							<defs>
+								<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+									<path d="M0,0 L10,5 L0,10 z" fill="#717981"/>
+								</marker>
+							</defs>
+							<style>
+								.bx { fill: #ffffff; stroke: #212931; stroke-width: 2; }
+								.bxa { fill: #eaf8fd; stroke: #18bfef; stroke-width: 2; }
+								.bxs { fill: #f6f8fa; stroke: #c4c9ce; stroke-width: 1.5; stroke-dasharray: 5 4; }
+								.t { font: 700 15px 'Source Sans Pro', Helvetica, sans-serif; fill: #212931; }
+								.s { font: 400 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #555d65; }
+								.k { font: 700 11px 'Source Sans Pro', Helvetica, sans-serif; fill: #18bfef; letter-spacing: 1px; }
+								.ln { stroke: #717981; stroke-width: 1.8; fill: none; }
+							</style>
+
+							<!-- Sensors -->
+							<text class="k" x="20" y="28">SENSORS</text>
+							<rect class="bxs" x="20" y="40" width="150" height="82" rx="4"/>
+							<text class="t" x="34" y="66">6 RGB cameras</text>
+							<text class="s" x="34" y="86">front L/R, left, right,</text>
+							<text class="s" x="34" y="103">back, arm</text>
+							<rect class="bxs" x="20" y="150" width="150" height="70" rx="4"/>
+							<text class="t" x="34" y="176">Ouster LiDAR</text>
+							<text class="s" x="34" y="196">+ SLAM TF</text>
+
+							<!-- Detection -->
+							<text class="k" x="215" y="28">1 &middot; DETECT</text>
+							<rect class="bx" x="215" y="40" width="170" height="82" rx="4"/>
+							<text class="t" x="229" y="66">RF-DETR</text>
+							<text class="s" x="229" y="86">TensorRT FP16</text>
+							<text class="s" x="229" y="103">newest frame per camera</text>
+
+							<!-- Localization -->
+							<text class="k" x="430" y="28">2 &middot; LOCALIZE</text>
+							<rect class="bxa" x="430" y="40" width="250" height="180" rx="4"/>
+							<text class="t" x="446" y="66">LiDAR box localizer</text>
+							<text class="s" x="446" y="88">match cloud to image time (&le;0.15 s)</text>
+							<text class="s" x="446" y="107">project points into camera</text>
+							<text class="s" x="446" y="126">cluster points inside box</text>
+							<text class="s" x="446" y="145">score clusters, pick person</text>
+							<line x1="446" y1="160" x2="664" y2="160" stroke="#c4e9f6" stroke-width="1"/>
+							<text class="t" x="446" y="183">Fallback: camera ground ray</text>
+							<text class="s" x="446" y="203">box bottom edge &times; ground plane</text>
+
+							<!-- Tracking -->
+							<text class="k" x="725" y="28">3 &middot; TRACK</text>
+							<rect class="bx" x="725" y="40" width="215" height="122" rx="4"/>
+							<text class="t" x="741" y="66">Casualty tracker</text>
+							<text class="s" x="741" y="88">exact-time TF to SLAM frame</text>
+							<text class="s" x="741" y="107">tentative &rarr; confirmed tracks</text>
+							<text class="s" x="741" y="126">merge duplicates across cameras</text>
+							<text class="s" x="741" y="145">drop stale tracks</text>
+
+							<!-- Outputs -->
+							<rect class="bxs" x="725" y="190" width="215" height="90" rx="4"/>
+							<text class="t" x="741" y="215">Outputs</text>
+							<text class="s" x="741" y="236">TrackedHumanArray &rarr; autonomy</text>
+							<text class="s" x="741" y="255">CasualtyReport (GPS) &rarr; basestation</text>
+							<text class="s" x="741" y="272">Foxglove markers + overlays</text>
+
+							<!-- Arrows -->
+							<path class="ln" d="M170,81 L211,81" marker-end="url(#ah)"/>
+							<path class="ln" d="M385,81 L426,81" marker-end="url(#ah)"/>
+							<path class="ln" d="M170,185 L426,185" marker-end="url(#ah)"/>
+							<path class="ln" d="M680,101 L721,101" marker-end="url(#ah)"/>
+							<path class="ln" d="M832,162 L832,186" marker-end="url(#ah)"/>
+							<text class="s" x="250" y="177">time-matched cloud</text>
+							<text class="s" x="393" y="72">box</text>
+							<text class="s" x="686" y="92">point</text>
+						</svg>
+					</div>
+					<p class="caption">Each detected box becomes one ground-contact point. The tracker turns a stream of points into one track per person.</p>
+
+					<div class="stage">
+						<div class="idx">1</div>
+						<div>
+							<h3>Detect people around the whole robot</h3>
+							<p>
+								A fine-tuned RF-DETR detector runs on all six camera streams. It is compiled to a TensorRT
+								FP16 engine on each robot, because an engine built on one Jetson does not run on another.
+								The node keeps only the newest frame from each camera, so a slow moment never builds a queue
+								of old images. Per-camera gates reject low-confidence boxes and boxes cut off at the image
+								edge before any 3D work starts.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">2</div>
+						<div>
+							<h3>Turn a box into a ground point with LiDAR</h3>
+							<p>
+								The localization service finds the Ouster cloud closest in time to the image, transforms it
+								with the camera pose at the moment the image was taken, and projects it into the camera.
+								The points inside the box are grouped by Euclidean clustering. Each cluster then gets a score:
+							</p>
+							<ul>
+								<li>more points from the box and a closer depth raise the score;</li>
+								<li>a person-sized extent and a position near the box center raise the score;</li>
+								<li>points packed at the box edge, flat surfaces such as walls or floor, and oversize extents lower it.</li>
+							</ul>
+							<p>
+								The best cluster gives the person's position on the ground. If the cloud is stale, sparse, or
+								has no usable cluster, the node falls back to a camera ray through the bottom of the box,
+								intersected with the ground. Every outcome has its own counter, so a field log shows why each
+								LiDAR attempt succeeded or fell back.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">3</div>
+						<div>
+							<h3>Keep one track per person</h3>
+							<p>
+								The tracker moves each point into the SLAM frame with the transform at the exact image
+								timestamp. It does not use the latest transform, because Spot keeps walking while the image
+								waits in the pipeline. A new point that is not near a known person starts a tentative track.
+								The track becomes visible to autonomy only after repeated, nearby detections confirm it, which
+								keeps one-off false detections off the map. When two cameras see the same person, the confirmed
+								tracks are merged. Positions are averaged over recent measurements, and tracks that stop
+								receiving detections expire.
+							</p>
+							<p>
+								Confirmed tracks are published as a <code>TrackedHumanArray</code> for the inspection planner,
+								and as DARPA <code>CasualtyReport</code> messages with GPS coordinates for the basestation.
+							</p>
+						</div>
+					</div>
 
 					<hr />
 
-					<!-- Demo Videos -->
-					<h2>Demo Videos</h2>
+					<!-- Reliability -->
+					<h2>Making it hold up on the robot</h2>
 
-					<section id="video-section">
+					<p>
+						The first robot runs worked in the lab and failed in the field in ways that only show up on a
+						moving robot. Three changes made the difference.
+					</p>
 
-						<article>
-							<video controls width="100%">
+					<div class="stage">
+						<div class="idx">A</div>
+						<div>
+							<h3>Exact time, everywhere</h3>
+							<p>
+								Spot's image service reports the camera pose at capture time. I publish that pose snapshot
+								on a private topic and load it into a separate transform buffer in the localization node.
+								Each box is now placed with the pose that belongs to its own image. In the rosbag replay below,
+								all 145 tracker measurements used exact-time transforms and none were dropped.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">B</div>
+						<div>
+							<h3>Never block the output</h3>
+							<p>
+								On one live run, tracks arrived in bursts about every 5 seconds. The cause was a startup check
+								that waited on optional camera transforms and starved the publisher. I made that check
+								diagnostic-only, so tracks now publish on a steady timer while lookups for tracking stay
+								exact-time.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">C</div>
+						<div>
+							<h3>Reproducible replay</h3>
+							<p>
+								A recorded run can be replayed on a desktop GPU with the same launch files as the robot. The
+								replay aligns the LiDAR and camera bags to about 0.07 s, records rate and drop counters, and
+								comes with RViz views for the LiDAR overlays. Unit tests cover the cluster scoring, launch
+								defaults, and track staleness logic.
+							</p>
+						</div>
+					</div>
+
+					<hr />
+
+					<!-- Results -->
+					<h2 id="results">Results from rosbag replay</h2>
+
+					<p>
+						Replay of a recorded Spot run (spot1, April 2026) on an x86 GPU at half speed, with LiDAR
+						localization on:
+					</p>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Measure</th><th>Value</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>Detector inference per frame (6 cameras)</td><td>2.5&ndash;3.3 ms</td></tr>
+								<tr><td>Tracker measurements with exact-time TF</td><td>145 / 145</td></tr>
+								<tr><td>Measurements dropped for missing TF</td><td>0</td></tr>
+								<tr><td>Tracked-human publish rate</td><td>5 Hz (steady)</td></tr>
+								<tr><td>Input queue starvation warnings</td><td>0</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<hr />
+
+					<!-- Media -->
+					<h2 id="media">On the robot</h2>
+
+					<figure class="feature">
+						<video controls playsinline preload="metadata">
+							<source src="images/casualty_tracking_multi_cropped.mp4" type="video/mp4">
+						</video>
+						<figcaption>Several casualties tracked at once. Markers stay fixed in the SLAM frame while Spot moves.</figcaption>
+					</figure>
+
+					<br />
+
+					<div class="media-grid">
+						<figure>
+							<video controls playsinline preload="metadata">
 								<source src="images/casualty_lidar_projection.webm" type="video/webm">
-								Your browser does not support the video tag.
 							</video>
-							<p>LiDAR point cloud projected into the camera frame, with 2D detection box overlay</p>
-						</article>
-
-						<article>
-							<video controls width="100%">
+							<figcaption>Ouster points projected into the camera, with the detection box overlay</figcaption>
+						</figure>
+						<figure>
+							<video controls playsinline preload="metadata">
 								<source src="images/casualty_single_target.webm" type="video/webm">
-								Your browser does not support the video tag.
 							</video>
-							<p>Single-target casualty detection and localization</p>
-						</article>
-
-						<article>
-							<video controls width="100%">
-								<source src="images/casualty_tracking_multi_cropped.mp4" type="video/mp4">
-								Your browser does not support the video tag.
-							</video>
-							<p>Multi-target casualty tracking — 3D markers in SLAM/odometry frame</p>
-						</article>
-
-						<article>
-							<video controls width="100%">
-								<source src="images/casualty_overview.mp4" type="video/mp4">
-								Your browser does not support the video tag.
-							</video>
-							<p>Pipeline overview</p>
-						</article>
-
-						<article>
-							<video controls width="100%">
+							<figcaption>Single casualty: detection to 3D marker</figcaption>
+						</figure>
+						<figure>
+							<video controls playsinline preload="metadata">
 								<source src="images/casualty_walking.mp4" type="video/mp4">
-								Your browser does not support the video tag.
 							</video>
-							<p>Field test — Spot walking with live detection active</p>
-						</article>
-
-					</section>
-
-					<hr />
-
-					<!-- Image Gallery -->
-					<h2>Project Images</h2>
-
-					<section id="gallery">
-
-						<article>
-							<a class="image">
-								<img src="images/casualty_field_spot.jpeg"
-									 alt="Spot robot at DARPA Triage Challenge field test" />
-							</a>
-							<p>Spot at a DARPA Triage Challenge field test</p>
-						</article>
-
-						<article>
-							<a class="image">
-								<img src="images/detections.png"
-									 alt="RF-DETR casualty detections across RGB camera streams" />
-							</a>
-							<p>RF-DETR casualty detections across RGB camera streams</p>
-						</article>
-
-						<article>
-							<a class="image">
-								<img src="images/graphs.png"
-									 alt="Tracker performance and localization diagnostics" />
-							</a>
-							<p>Tracker performance and localization diagnostics</p>
-						</article>
-
-						<article>
-							<a class="image">
-								<img src="images/localisation.png"
-									 alt="3D casualty localization visualization in Foxglove" />
-							</a>
-							<p>3D casualty localization visualization in Foxglove</p>
-						</article>
-
-					</section>
+							<figcaption>Field test with Spot walking and detection running</figcaption>
+						</figure>
+						<figure>
+							<video controls playsinline preload="metadata">
+								<source src="images/casualty_overview.mp4" type="video/mp4">
+							</video>
+							<figcaption>Pipeline overview in Foxglove</figcaption>
+						</figure>
+						<figure>
+							<img src="images/detections.png" alt="RF-DETR person detections on Spot camera streams" loading="lazy" />
+							<figcaption>RF-DETR detections on the Spot camera streams</figcaption>
+						</figure>
+						<figure>
+							<img src="images/localisation.png" alt="3D casualty markers in Foxglove" loading="lazy" />
+							<figcaption>3D casualty markers in Foxglove</figcaption>
+						</figure>
+						<figure>
+							<img src="images/casualty_field_spot.jpeg" alt="Spot at a DARPA Triage Challenge field test" loading="lazy" />
+							<figcaption>Spot at a field test</figcaption>
+						</figure>
+						<figure>
+							<img src="images/graphs.png" alt="Tracker and localization diagnostics" loading="lazy" />
+							<figcaption>Tracker and localization diagnostics</figcaption>
+						</figure>
+					</div>
 
 					<hr />
 
-					<!-- My Contribution -->
-					<h2>My Contribution</h2>
-
-					<ul class="role-list">
-						<li>Designed and implemented the end-to-end ROS 2 casualty detection and 3D localization pipeline</li>
-						<li>Integrated a fine-tuned RF-DETR detection model across six simultaneous RGB camera streams</li>
-						<li>Built the LiDAR point cloud projection, clustering, and scoring module for per-bounding-box 3D localization</li>
-						<li>Implemented the geometry-based fallback localizer using camera TF transforms and bounding box pitch offset</li>
-						<li>Developed the casualty tracker: nearest-neighbour data association, sliding-window position averaging, and SLAM-frame transform integration</li>
-						<li>Managed Dockerized on-robot deployment and live Foxglove visualization for field runs</li>
-						<li>Validated the pipeline in live field tests on Team Chiron's Spot platform</li>
-					</ul>
-
-					<hr />
-
-					<!-- Tech Stack -->
-					<h2>Tech Stack</h2>
-
-					<ul class="role-list">
-						<li>ROS 2 Humble &middot; Python</li>
-						<li>Boston Dynamics Spot</li>
-						<li>RF-DETR (fine-tuned casualty detection)</li>
-						<li>LiDAR point cloud processing</li>
-						<li>TF2 &middot; SuperOdometry SLAM</li>
-						<li>Docker &middot; Foxglove</li>
-					</ul>
-
-					<hr />
-
-					<!-- Status -->
-					<h2>Status</h2>
+					<!-- Role -->
+					<h2>My role</h2>
 
 					<p>
-						Ongoing field-validated research engineering work. The pipeline ran on Team Chiron's
-						Spot platform during DARPA Triage Challenge preparations at AirLab,
-						Carnegie Mellon University (Oct 2025 – Jun 2026).
+						I designed, built, and deployed this stack, from the detector node to the on-robot launch. I
+						extended it from the single arm camera to all six cameras, wrote the LiDAR box localizer and its
+						cluster scoring, built the tracker with tentative tracks, cross-camera merging, and DARPA GPS
+						reports, and made the exact-time transform path work on the live robot. I also ran the field tests
+						on Team Chiron's Spots and wrote the operator and replay guides the team uses.
 					</p>
+
+					<ul class="tags">
+						<li>ROS 2 Humble</li>
+						<li>Python</li>
+						<li>RF-DETR</li>
+						<li>TensorRT</li>
+						<li>Ouster LiDAR</li>
+						<li>TF2</li>
+						<li>SuperOdometry SLAM</li>
+						<li>Boston Dynamics Spot</li>
+						<li>NVIDIA Jetson</li>
+						<li>Docker</li>
+						<li>Foxglove</li>
+					</ul>
 
 				</article>
 			</div>
 
-			<!-- Footer -->
 			<footer id="footer">
 				<section class="split contact">
 					<section class="alt">
 						<h3>Contact</h3>
-						<p>If you'd like to know more about this project, please reach out.</p>
+						<p>If you would like to know more about this project, please reach out.</p>
 					</section>
 					<section>
 						<h3>Email</h3>
@@ -345,14 +515,12 @@
 				</section>
 			</footer>
 
-			<!-- Copyright -->
 			<div id="copyright">
-				<ul><li>&copy; My Portfolio</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+				<ul><li>&copy; Winston Doss</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
 			</div>
 
 		</div>
 
-		<!-- Scripts -->
 		<script src="assets/js/jquery.min.js"></script>
 		<script src="assets/js/jquery.scrollex.min.js"></script>
 		<script src="assets/js/jquery.scrolly.min.js"></script>
