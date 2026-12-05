@@ -1,0 +1,591 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+-->
+<html>
+	<head>
+		<title>Breathing from the Air | Winston Doss</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="description" content="Torso Phase Deformation (TPD): contactless respiration-rate estimation from drone video for the DARPA Triage Challenge." />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			:root {
+				--accent: #18bfef;
+				--ink: #212931;
+				--muted: #717981;
+				--line: #dcdcdc;
+				--panel: #f6f8fa;
+				--ok: #2e9d5b;
+				--warn: #d98a1c;
+			}
+
+			.lede { font-size: 1.1em; line-height: 1.8; }
+
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1em;
+				margin: 2em 0 2.5em 0;
+			}
+			.stat {
+				border-top: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1em 0.9em 1em;
+			}
+			.stat .num {
+				display: block;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+				font-size: 1.9em;
+				font-weight: 900;
+				color: var(--ink);
+				line-height: 1.1;
+			}
+			.stat .lbl {
+				display: block;
+				font-size: 0.8em;
+				color: var(--muted);
+				line-height: 1.4;
+				margin-top: 0.35em;
+			}
+
+			.diagram { margin: 1.5em 0 0.5em 0; }
+			.diagram svg { width: 100%; height: auto; display: block; }
+			.caption, figcaption {
+				text-align: center;
+				font-style: italic;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin: 0.5em 0 1.5em 0;
+			}
+
+			.stage {
+				display: grid;
+				grid-template-columns: 3.2em 1fr;
+				gap: 0 1.2em;
+				margin-bottom: 2em;
+			}
+			.stage, .stage h3, .stage li { text-align: left; }
+			.stage .idx {
+				width: 2.4em; height: 2.4em;
+				border-radius: 50%;
+				background: var(--ink);
+				color: #fff;
+				font-weight: 900;
+				display: flex; align-items: center; justify-content: center;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+			}
+			.stage h3 { margin: 0.2em 0 0.5em 0; letter-spacing: 0.08em; }
+			.stage p { margin-bottom: 0.8em; }
+			.stage ul { margin-bottom: 0.4em; }
+			.stage ul li { margin-bottom: 0.3em; }
+
+			figure { margin: 0; }
+			figure img, figure video { width: 100%; display: block; }
+			figure video { background: #000; }
+			figure.tall img { max-width: 360px; margin: 0 auto; }
+
+			.pair {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5em;
+				align-items: start;
+			}
+			.duo {
+				display: grid;
+				grid-template-columns: 1.1fr 1fr;
+				gap: 2em;
+				align-items: center;
+				margin-bottom: 1.5em;
+			}
+			.duo p { text-align: left; }
+
+			.states { list-style: none; padding: 0; margin: 0 0 1.5em 0; }
+			.states li {
+				text-align: left;
+				padding: 0.6em 0.9em;
+				margin-bottom: 0.5em;
+				background: var(--panel);
+				border-left: 4px solid var(--line);
+				font-size: 0.95em;
+			}
+			.states li.present { border-left-color: var(--ok); }
+			.states li.refuse { border-left-color: var(--warn); }
+			.states code { font-size: 0.85em; }
+
+			.results th, .results td { text-align: left; vertical-align: top; }
+			.results td:first-child { color: var(--ink); font-weight: 600; }
+
+			.note {
+				background: var(--panel);
+				border-left: 4px solid var(--accent);
+				padding: 1em 1.2em;
+				text-align: left;
+				margin: 1.5em 0;
+			}
+			.note p:last-child { margin-bottom: 0; }
+
+			.tags { list-style: none; padding: 0; margin: 0 0 1em 0; display: flex; flex-wrap: wrap; gap: 0.5em; }
+			.tags li {
+				padding: 0.25em 0.8em;
+				border: 1px solid var(--line);
+				font-size: 0.8em;
+				letter-spacing: 0.03em;
+				margin: 0;
+			}
+
+			@media (max-width: 980px) {
+				.stats { grid-template-columns: repeat(2, 1fr); }
+				.duo { grid-template-columns: 1fr; }
+			}
+			@media (max-width: 736px) {
+				.pair { grid-template-columns: 1fr; }
+				.stage { grid-template-columns: 1fr; }
+				.stage .idx { margin-bottom: 0.6em; }
+				.stat .num { font-size: 1.6em; }
+				.diagram { overflow-x: auto; }
+				.diagram svg { min-width: 680px; }
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+
+		<div id="wrapper" class="fade-in">
+
+			<div id="intro">
+				<h1>Breathing<br />from the Air</h1>
+				<p>Torso Phase Deformation: contactless respiration rate from drone video<br />
+				Team Chiron &middot; DARPA Triage Challenge &middot; AirLab, Carnegie Mellon University &middot; 2026</p>
+				<ul class="actions">
+					<li><a href="#header" class="button icon solid solo fa-arrow-down scrolly">Explore</a></li>
+				</ul>
+			</div>
+
+			<header id="header">
+				<a href="ongoingproject.html" class="logo">Back to Projects</a>
+			</header>
+
+			<nav id="nav">
+				<ul class="links">
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#method">Method</a></li>
+					<li><a href="#results">Results</a></li>
+					<li><a href="#deployment">Deployment</a></li>
+				</ul>
+			</nav>
+
+			<div id="main">
+				<article class="post featured">
+
+					<header class="major" id="overview">
+						<h2>Counting breaths<br />from a drone</h2>
+					</header>
+
+					<p class="lede">
+						In the DARPA Triage Challenge, a drone flies over a casualty and records a short video. Medics need
+						to know if the person is breathing, and how fast: a respiration rate of 35 breaths per minute or more
+						is a sign of distress. I developed Torso Phase Deformation (TPD), a method that measures the
+						sub-pixel motion of the chest in drone video and turns it into a breathing rate. It runs as the
+						respiration-rate service in Team Chiron's triage pipeline.
+					</p>
+
+					<div class="stats">
+						<div class="stat"><span class="num">0</span><span class="lbl">false breathing readings on every no-breathing test, incl. 722 floor and leg decoys</span></div>
+						<div class="stat"><span class="num">0.32&nbsp;px</span><span class="lbl">chest rise detected 80% of the time once camera motion is removed</span></div>
+						<div class="stat"><span class="num">15.2</span><span class="lbl">bpm read from a drone inspection clip, truth about 15 bpm</span></div>
+						<div class="stat"><span class="num">4</span><span class="lbl">DGX Spark GPUs validated, about 30 s per clip</span></div>
+					</div>
+
+					<p>
+						The design goal was not a number on every clip. A wrong rate can send medics to the wrong person,
+						or tell them that a person in distress is fine. So TPD reports a rate only when the chest motion is
+						clearly stronger than the motion of the legs, the floor, and the camera. On every other clip it says
+						"unassessable" and gives the reason.
+					</p>
+
+					<hr />
+
+					<h2>Why this is hard</h2>
+
+					<p>
+						A breath lifts the chest by a few millimetres. Seen from a drone, that is a fraction of a pixel. The
+						drone itself sways at about the same frequency as breathing, so the whole image moves by more than the
+						chest does. I measured this on a paced breathing recording (10 breaths per minute) at five distances,
+						with a head and a background patch as controls.
+					</p>
+
+					<div class="pair">
+						<figure>
+							<img src="images/rr/0.5m_side.png" alt="Boundary motion and spectra at 0.5 m: a clear abdomen peak at 10 bpm" loading="lazy" />
+							<figcaption>0.5 m: the abdomen (orange) has a clean peak at 10 bpm, 72&times; above the best control.</figcaption>
+						</figure>
+						<figure>
+							<img src="images/rr/5m_side.png" alt="Boundary motion and spectra at 5 m: abdomen, head and background share the same peaks" loading="lazy" />
+							<figcaption>5 m: abdomen, head, and background share the same peaks. Camera motion is 15&times; the breathing signal.</figcaption>
+						</figure>
+					</div>
+
+					<p>
+						These tests ruled out the easy fixes. Pixel-level tracking was precise enough. The limit was camera
+						motion in the breathing band. Subtracting a motion model fitted on the ground failed because the ground
+						and the body are at different depths (parallax), and bare asphalt run through that pipeline also
+						"breathed" at 10 bpm. Segmentation masks were good for finding the torso but their edges jitter by
+						3&ndash;7 px, far more than a breath. Those results set the design of TPD: find the torso with
+						segmentation, compensate the camera locally around the person, and measure motion inside the torso
+						with phase, against controls that must stay quiet.
+					</p>
+
+					<hr />
+
+					<h2 id="method">Method</h2>
+
+					<div class="diagram">
+						<svg viewBox="0 0 960 250" role="img" aria-labelledby="dgT dgD" xmlns="http://www.w3.org/2000/svg">
+							<title id="dgT">Torso Phase Deformation pipeline</title>
+							<desc id="dgD">A drone clip goes to segmentation and pose, which build torso strips and leg and floor controls. Local camera compensation follows. A bank of complex Gabor filters measures sub-pixel phase motion in each strip. Motion is projected onto chest-rise and expansion templates, and an evidence test against the controls gives a rate or an unassessable state.</desc>
+							<defs>
+								<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+									<path d="M0,0 L10,5 L0,10 z" fill="#717981"/>
+								</marker>
+							</defs>
+							<style>
+								.bx { fill: #ffffff; stroke: #212931; stroke-width: 2; }
+								.bxa { fill: #eaf8fd; stroke: #18bfef; stroke-width: 2; }
+								.bxs { fill: #f6f8fa; stroke: #c4c9ce; stroke-width: 1.5; stroke-dasharray: 5 4; }
+								.t { font: 700 14.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #212931; }
+								.s { font: 400 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #555d65; }
+								.k { font: 700 11px 'Source Sans Pro', Helvetica, sans-serif; fill: #18bfef; letter-spacing: 1px; }
+								.ln { stroke: #717981; stroke-width: 1.8; fill: none; }
+								.ok { font: 700 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #2e9d5b; }
+								.wn { font: 700 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #d98a1c; }
+							</style>
+
+							<text class="k" x="10" y="26">INPUT</text>
+							<rect class="bxs" x="10" y="38" width="120" height="96" rx="4"/>
+							<text class="t" x="22" y="64">Drone clip</text>
+							<text class="s" x="22" y="84">aligned close-up</text>
+							<text class="s" x="22" y="101">capture timestamps</text>
+							<text class="s" x="22" y="118">20 s window</text>
+
+							<text class="k" x="160" y="26">1 &middot; FIND</text>
+							<rect class="bx" x="160" y="38" width="165" height="96" rx="4"/>
+							<text class="t" x="172" y="64">Segment + orient</text>
+							<text class="s" x="172" y="84">RF-DETR-Seg person mask</text>
+							<text class="s" x="172" y="101">YOLO pose head &rarr; axis</text>
+							<text class="s" x="172" y="118">torso strips, leg, floor</text>
+
+							<text class="k" x="355" y="26">2 &middot; STABILIZE</text>
+							<rect class="bx" x="355" y="38" width="150" height="96" rx="4"/>
+							<text class="t" x="367" y="64">Local camera fit</text>
+							<text class="s" x="367" y="84">LK points near target</text>
+							<text class="s" x="367" y="101">checked on held-out</text>
+							<text class="s" x="367" y="118">ring, no resampling</text>
+
+							<text class="k" x="535" y="26">3 &middot; MEASURE</text>
+							<rect class="bxa" x="535" y="38" width="175" height="96" rx="4"/>
+							<text class="t" x="549" y="64">Multiscale phase</text>
+							<text class="s" x="549" y="84">complex Gabor bank</text>
+							<text class="s" x="549" y="101">4 orientations &times; 2 scales</text>
+							<text class="s" x="549" y="118">&Delta;phase &rarr; sub-pixel motion</text>
+
+							<text class="k" x="740" y="26">4 &middot; DECIDE</text>
+							<rect class="bx" x="740" y="38" width="210" height="96" rx="4"/>
+							<text class="t" x="752" y="64">Evidence test</text>
+							<text class="s" x="752" y="84">chest rise + expansion, 4&ndash;40 bpm</text>
+							<text class="s" x="752" y="101">vs leg, floor, head controls</text>
+							<text class="s" x="752" y="118">confound checks</text>
+
+							<path class="ln" d="M130,86 L156,86" marker-end="url(#ah)"/>
+							<path class="ln" d="M325,86 L351,86" marker-end="url(#ah)"/>
+							<path class="ln" d="M505,86 L531,86" marker-end="url(#ah)"/>
+							<path class="ln" d="M710,86 L736,86" marker-end="url(#ah)"/>
+							<path class="ln" d="M845,134 L845,164" marker-end="url(#ah)"/>
+
+							<rect class="bxs" x="560" y="168" width="390" height="70" rx="4"/>
+							<text class="ok" x="576" y="194">PRESENT &rarr; rate in breaths/min</text>
+							<text class="wn" x="576" y="216">NO SIGNAL / LOW OBSERVABILITY / INCONCLUSIVE</text>
+							<text class="s" x="576" y="232">&rarr; unassessable, with a typed reason</text>
+						</svg>
+					</div>
+					<p class="caption">One 20-second window, from video to either a rate or a typed refusal.</p>
+
+					<div class="stage">
+						<div class="idx">1</div>
+						<div>
+							<h3>Find the torso and its controls</h3>
+							<p>
+								RF-DETR-Seg segments every person in every frame, and the casualty is followed by mask overlap.
+								A YOLO pose model finds the head, which orients the body axis. Along that axis the torso is cut
+								into three to five thin strips, and a guard band keeps the silhouette edge out of every
+								measurement. The same body frame places a leg region and a floor decoy of the same shape. These
+								controls do not breathe, so any "breathing" they show is a warning.
+							</p>
+						</div>
+					</div>
+
+					<div class="duo">
+						<figure>
+							<img src="images/rr/w_0352_0652_overlay.png" alt="Torso cells in green, leg cells in orange, floor decoy in red, held-out ring in cyan" loading="lazy" />
+							<figcaption>Torso cells (green), leg control (orange), floor decoy (red), and the held-out ring for the camera check (cyan).</figcaption>
+						</figure>
+						<div>
+							<div class="stage" style="margin-bottom:0">
+								<div class="idx">2</div>
+								<div>
+									<h3>Compensate the camera locally</h3>
+									<p>
+										A camera model is fitted to Lucas&ndash;Kanade points in a ring around the person, then
+										tested on a separate ring it never saw. A global model fails because of parallax, so the
+										fit stays local. The image is never warped: each filter is evaluated at the position the
+										camera model predicts.
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">3</div>
+						<div>
+							<h3>Measure sub-pixel motion with phase</h3>
+							<p>
+								A small bank of complex Gabor filters (4 orientations, 6 and 9 px wavelengths) samples each
+								strip. When the texture under a filter shifts by a fraction of a pixel, the filter's phase
+								changes in proportion, so the phase change gives the displacement directly. Channels with low
+								amplitude or unstable phase are dropped, and a robust (Huber) fit gives one motion per cell.
+								The motion is then projected onto two templates: chest rise (the torso moves together) and
+								expansion (the two halves of a strip move apart).
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">4</div>
+						<div>
+							<h3>Decide, or refuse</h3>
+							<p>
+								Breath events must stand out by a fixed margin (z = 4) in the 4&ndash;40 bpm band. Each event is
+								checked against the leg, floor, and head controls, the camera parameters, pixel-locking terms, and
+								video keyframes. If a control moves with the chest, the window is confounded and gives no rate.
+								The protocol was frozen before the field tests, so the thresholds were not tuned to the answers.
+							</p>
+							<ul class="states">
+								<li class="present"><code>RESPIRATORY_SIGNAL_PRESENT</code>: rate reported</li>
+								<li class="refuse"><code>NO_CONVINCING_SIGNAL</code>: events too weak or too few</li>
+								<li class="refuse"><code>LOW_OBSERVABILITY</code>: poor registration, texture, or sensitivity</li>
+								<li class="refuse"><code>INCONCLUSIVE</code>: a control moved with the chest, for example <code>confounded:legs</code></li>
+							</ul>
+						</div>
+					</div>
+
+					<figure>
+						<video controls playsinline preload="metadata" poster="images/rr/rr36_frame.jpg">
+							<source src="images/rr/rr36_deep.inspect2_x10.mp4" type="video/mp4">
+						</video>
+						<figcaption>Drone inspection clip with motion in the 6&ndash;30 bpm band magnified 10&times;. TPD finds three breaths and reads 15.2 bpm (truth about 15 bpm). The leg and floor controls stay quiet.</figcaption>
+					</figure>
+
+					<hr />
+
+					<h2 id="results">Results</h2>
+
+					<p>
+						I tested TPD in three ways: known motion injected into real footage, null controls that must never
+						read, and labelled drone clips. Each test had a pass rule written down before it ran.
+					</p>
+
+					<div class="duo">
+						<div>
+							<p>
+								<strong>Sensitivity.</strong> I injected a known 15 bpm chest rise into recorded footage.
+								When the camera motion was removed exactly (a replay), TPD detected a 0.32 px rise 80% of the
+								time, three times smaller than the 0.98 px a boundary-based method needed. Removing the
+								multi-orientation filters or the projection step made it worse.
+							</p>
+							<p>
+								<strong>On real handheld footage it detected nothing</strong> up to 1.0 px, because residual
+								camera motion was larger than the breath. That result, and not the replay, sets what the method
+								can do in the field.
+							</p>
+						</div>
+						<figure class="tall">
+							<img src="images/rr/curves.png" alt="Detection rate versus injected motion for TPD, its ablations, and BWO" loading="lazy" />
+							<figcaption>Detection vs injected motion. Top two: real footage. Bottom two: replay with camera motion removed.</figcaption>
+						</figure>
+					</div>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Test</th><th>Result</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>Floor and leg decoys (real footage)</td><td>0 / 361 and 0 / 361 false readings</td></tr>
+								<tr><td>Drone flight, near-overhead, 68 runs incl. mannequin and breath hold</td><td>0 false readings, 0 readings (chest motion about 0.1 px)</td></tr>
+								<tr><td>Drone inspection close-up, deep breathing</td><td>15.2 bpm, truth about 15 bpm</td></tr>
+								<tr><td>Same footage, 4 renders, after parallax correction</td><td>15.4&ndash;15.9 bpm on all 4</td></tr>
+								<tr><td>Breath hold and mannequin clips</td><td>No reading (correct)</td></tr>
+								<tr><td>Runtime per window</td><td>215 s &rarr; 25 s after vectorizing the confound test</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div class="pair">
+						<figure>
+							<video controls playsinline preload="metadata">
+								<source src="images/rr/ins4_hold.inspect2_x10.mp4" type="video/mp4">
+							</video>
+							<figcaption>Breath hold, magnified 10&times;: refused as low observability.</figcaption>
+						</figure>
+						<figure>
+							<video controls playsinline preload="metadata">
+								<source src="images/rr/acfa_175128_z2.inspect2_x10.mp4" type="video/mp4">
+							</video>
+							<figcaption>Mannequin, magnified 10&times;: refused. Magnified motion alone is not evidence.</figcaption>
+						</figure>
+					</div>
+
+					<br />
+
+					<p>
+								<strong>Parallax correction.</strong> In some renders the legs moved with the chest because the
+								camera moved and the body is closer than the ground. Removing that depth-dependent camera
+								motion cut the leg-to-chest correlation from 0.71 to 0.41. The chest-to-control ratio rose from
+								about 2.9 to 5.6&ndash;6.7, and clips that were refused before now read 15.4&ndash;15.9 bpm.
+							</p>
+					<figure>
+							<img src="images/rr/rr36_deep.inspect_vlm_x10_plx.png" alt="Chest trace before and after parallax correction, with leg control" loading="lazy" />
+							<figcaption>Parallax correction: the leg control flattens while the chest trace keeps its breaths.</figcaption>
+						</figure>
+
+					<div class="note">
+						<p>
+							<strong>Limits.</strong> The accepted drone readings come from one source recording at about
+							15 bpm, so they are not an accuracy study. Ground truth came from breath labels, not a sensor. On the
+							labelled set, TPD still cannot tell breathing from no breathing in general. Its value is that it does
+							not raise false alarms. Before TPD, the pipeline read 38&ndash;55 bpm on people breathing normally,
+							which counts as false distress.
+						</p>
+					</div>
+
+					<hr />
+
+					<h2 id="deployment">Deployment in the triage pipeline</h2>
+
+					<p>
+						TPD runs inside <code>rrate</code>, the respiration-rate service. The resource allocator (RAS) sends it
+						aligned drone close-ups of each casualty. The result, either a rate or an unassessable state with its
+						reason, flows through the team's model API into PostgreSQL and the report manager's evidence parser.
+						"No reading" never means "not breathing".
+					</p>
+
+					<div class="stage">
+						<div class="idx">A</div>
+						<div>
+							<h3>Four GPUs, one answer</h3>
+							<p>
+								I installed TPD and its model weights on all four DGX Spark systems and checked each one
+								against recorded control clips. All four gave the same reading on the accepted clip (15.98 bpm)
+								and no reading on the hold and mannequin. A clip takes about 30 s on a Spark, against
+								60&ndash;80 s on a laptop. The full test suite passed (554 tests).
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">B</div>
+						<div>
+							<h3>Real clips, real timing</h3>
+							<p>
+								Field clips are short and have dropped frames. The service now reads per-frame capture
+								timestamps, uses the longest unbroken run, skips frames the clip writer could not align, and
+								can analyze clips shorter than one window. Every refusal carries a reason such as
+								<code>bad_timing</code>, <code>no_torso</code>, or <code>registration_degraded</code>.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">C</div>
+						<div>
+							<h3>Indago at the Finals</h3>
+							<p>
+								TPD processed Indago drone video at the 2026 DARPA Triage Challenge Finals. On those clips it
+								returned no accepted rate and reported them as unassessable, which is the behavior it was built
+								for when the footage cannot support a measurement.
+							</p>
+						</div>
+					</div>
+
+					<hr />
+
+					<h2>Injected motion, made visible</h2>
+
+					<figure>
+						<video controls playsinline preload="metadata">
+							<source src="images/rr/tpd_magnify_x10.mp4" type="video/mp4">
+						</video>
+						<figcaption>A 0.5 px chest rise injected into a replay, a control, and the real clip, all magnified 10&times;.</figcaption>
+					</figure>
+
+					<hr />
+
+					<h2>My role</h2>
+
+					<p>
+						I designed and built TPD, from the range and nuisance-removal studies that shaped it to the phase
+						filter bank, the evidence protocol, and the parallax correction. I wrote the clip adapter and quality
+						reasons, integrated TPD into the <code>rrate</code> service and the RAS lane, deployed and validated it
+						on the four DGX Sparks, and ran the Finals clip replays.
+					</p>
+
+					<ul class="tags">
+						<li>Python</li>
+						<li>PyTorch</li>
+						<li>RF-DETR-Seg</li>
+						<li>YOLO pose</li>
+						<li>Phase-based motion</li>
+						<li>Gabor filters</li>
+						<li>Lucas&ndash;Kanade</li>
+						<li>Signal processing</li>
+						<li>ROS 2</li>
+						<li>Docker</li>
+						<li>NVIDIA DGX Spark</li>
+						<li>PostgreSQL</li>
+					</ul>
+
+				</article>
+			</div>
+
+			<footer id="footer">
+				<section class="split contact">
+					<section class="alt">
+						<h3>Contact</h3>
+						<p>If you would like to know more about this project, please reach out.</p>
+					</section>
+					<section>
+						<h3>Email</h3>
+						<p><a href="mailto:winston.doss@gmail.com">winston.doss@gmail.com</a></p>
+					</section>
+				</section>
+			</footer>
+
+			<div id="copyright">
+				<ul><li>&copy; Winston Doss</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+			</div>
+
+		</div>
+
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+
+	</body>
+</html>
