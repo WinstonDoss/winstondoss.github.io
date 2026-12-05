@@ -1,0 +1,429 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+-->
+<html>
+	<head>
+		<title>Camera Delay Compensation for VLA Policies | Winston Doss</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="description" content="Learning to estimate camera delay so a frozen SmolVLA policy keeps working when its images arrive late." />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			:root {
+				--accent: #18bfef;
+				--ink: #212931;
+				--muted: #717981;
+				--line: #dcdcdc;
+				--panel: #f6f8fa;
+			}
+
+			.lede { font-size: 1.1em; line-height: 1.8; }
+
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1em;
+				margin: 2em 0 2.5em 0;
+			}
+			.stat {
+				border-top: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1em 0.9em 1em;
+			}
+			.stat .num {
+				display: block;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+				font-size: 1.7em;
+				font-weight: 900;
+				color: var(--ink);
+				line-height: 1.1;
+			}
+			.stat .num small { font-size: 0.55em; font-weight: 700; color: var(--muted); }
+			.stat .lbl {
+				display: block;
+				font-size: 0.8em;
+				color: var(--muted);
+				line-height: 1.4;
+				margin-top: 0.35em;
+			}
+
+			figure { margin: 1.5em 0 2em 0; }
+			figure img { width: 100%; display: block; }
+			figure.plain img { background: #fff; border: 1px solid var(--line); }
+			figcaption {
+				text-align: center;
+				font-style: italic;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin-top: 0.6em;
+				line-height: 1.5;
+			}
+
+			.stage {
+				display: grid;
+				grid-template-columns: 3.2em 1fr;
+				gap: 0 1.2em;
+				margin-bottom: 2em;
+			}
+			.stage, .stage h3, .stage li { text-align: left; }
+			.stage .idx {
+				width: 2.4em; height: 2.4em;
+				border-radius: 50%;
+				background: var(--ink);
+				color: #fff;
+				font-weight: 900;
+				display: flex; align-items: center; justify-content: center;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+			}
+			.stage h3 { margin: 0.2em 0 0.5em 0; letter-spacing: 0.08em; }
+			.stage p { margin-bottom: 0.8em; }
+
+			.callout {
+				border-left: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1.3em;
+				margin: 0 0 2em 0;
+				text-align: left;
+			}
+			.callout p { margin: 0; }
+
+			.results th, .results td { text-align: left; }
+			.results td:first-child { color: var(--ink); font-weight: 600; }
+			.results td.num, .results th.num { text-align: right; white-space: nowrap; }
+			.results tr.best td { background: #eaf8fd; }
+
+			.pair {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5em;
+			}
+			.pair figure { margin: 0; }
+
+			.tags { list-style: none; padding: 0; margin: 0 0 1em 0; display: flex; flex-wrap: wrap; gap: 0.5em; }
+			.tags li {
+				padding: 0.25em 0.8em;
+				border: 1px solid var(--line);
+				font-size: 0.8em;
+				letter-spacing: 0.03em;
+				margin: 0;
+			}
+
+			@media (max-width: 980px) {
+				.stats { grid-template-columns: repeat(2, 1fr); }
+			}
+			@media (max-width: 736px) {
+				.pair { grid-template-columns: 1fr; }
+				.stage { grid-template-columns: 1fr; }
+				.stage .idx { margin-bottom: 0.6em; }
+				.stat .num { font-size: 1.5em; }
+				.wide-scroll { overflow-x: auto; }
+				.wide-scroll img { min-width: 640px; }
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+
+		<div id="wrapper" class="fade-in">
+
+			<div id="intro">
+				<h1>When the Camera<br />Falls Behind</h1>
+				<p>Learning camera delay so a frozen vision-language-action policy keeps working<br />
+				Introduction to Deep Learning (11-785) course project &middot; Carnegie Mellon University &middot; Fall 2026</p>
+				<ul class="actions">
+					<li><a href="#header" class="button icon solid solo fa-arrow-down scrolly">Explore</a></li>
+				</ul>
+			</div>
+
+			<header id="header">
+				<a href="ongoingproject.html" class="logo">Back to Projects</a>
+			</header>
+
+			<nav id="nav">
+				<ul class="links">
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#method">Method</a></li>
+					<li><a href="#results">Results</a></li>
+					<li><a href="#transfer">Transfer</a></li>
+				</ul>
+			</nav>
+
+			<div id="main">
+				<article class="post featured">
+
+					<header class="major" id="overview">
+						<h2>A robot that sees the past<br />and acts in the present</h2>
+					</header>
+
+					<p class="lede">
+						Robot policies such as SmolVLA turn a camera image, the arm state, and a language instruction into a
+						plan of actions. They are trained on data where the image and the state describe the same moment. On a
+						real robot the image arrives 50&ndash;200&nbsp;ms late, so the policy plans for a pose the arm has already
+						left. We built a small network that estimates how old each image is from the robot's own motion history,
+						and used that estimate to correct a frozen SmolVLA policy in the Meta-World simulator without retraining it.
+					</p>
+
+					<div class="stats">
+						<div class="stat"><span class="num">63&rarr;85<small>%</small></span><span class="lbl">task success over 600 paired runs on six tasks (exact delay knowledge: 86.7%)</span></div>
+						<div class="stat"><span class="num">30&rarr;74<small>%</small></span><span class="lbl">task success at a 200 ms camera delay</span></div>
+						<div class="stat"><span class="num">47<small>&nbsp;ms</small></span><span class="lbl">delay error on unseen door and window tasks, against 62 ms for a fixed guess</span></div>
+						<div class="stat"><span class="num">1.65<small>M</small></span><span class="lbl">trainable parameters; SmolVLA and ResNet-18 stay frozen</span></div>
+					</div>
+
+					<hr />
+
+					<h2>The problem</h2>
+
+					<p>
+						SmolVLA writes a plan of 50 actions from each image, and the robot runs the first 16 before it asks again.
+						When the image is late, the plan starts from where the arm was, not where it is. Across six delay-sensitive
+						tasks, success fell from 92% with an on-time camera to 30% at 200&nbsp;ms. The robot also cannot measure the
+						delay: the camera gives no reliable timestamp, and prior work assumes the delay is known.
+					</p>
+
+					<figure>
+						<img src="images/vla_problem_button.gif" alt="Five button-press runs with camera delays from 0 to 200 ms. Only the on-time run presses the button." />
+						<figcaption>Button press with camera delays of 0 to 200 ms and no correction. Only the on-time run presses the button.</figcaption>
+					</figure>
+
+					<div class="callout">
+						<p>
+							The fix is simple when the delay is known. If an image is <i>d</i> steps old, give the policy the arm state
+							from <i>d</i> steps ago, so the image and state agree, and skip the first <i>d</i> actions of its plan, because
+							they belong to the past. Our midterm study showed that this recovers success with the true delay. The rest of
+							the project is about learning <i>d</i>.
+						</p>
+					</div>
+
+					<hr />
+
+					<h2 id="method">Method</h2>
+
+					<p>
+						The image shows the arm where it was at capture, and the robot remembers where its arm has been. The estimator
+						matches the two.
+					</p>
+
+					<figure class="plain wide-scroll">
+						<img src="images/vla_final_estimator_architecture.png" alt="Architecture of the age estimator: ResNet-18 image features and a bidirectional history encoder are fused per candidate age, compared with self-attention, and the selected age drives state lookup and action skipping for frozen SmolVLA." />
+						<figcaption>The final age estimator. One estimate controls both the state lookup and the number of actions skipped.</figcaption>
+					</figure>
+
+					<div class="stage">
+						<div class="idx">1</div>
+						<div>
+							<h3>Encode the image and the history</h3>
+							<p>
+								A frozen ResNet-18 turns the 128&times;128 image into one vector. A bidirectional dilated CNN reads the
+								last 49 arm states (gripper x, y, z and opening) and produces one vector for each candidate age, from
+								0 to 24 steps (0&ndash;300&nbsp;ms at 80&nbsp;Hz).
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">2</div>
+						<div>
+							<h3>Score every candidate age</h3>
+							<p>
+								The image vector is fused with each candidate's history vector. A self-attention layer lets the 25
+								candidates compare with each other before each gets a score. The model trains with cross-entropy over
+								the ages, and the top score is the estimate.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">3</div>
+						<div>
+							<h3>Correct the frozen policy</h3>
+							<p>
+								The controller gives SmolVLA the late image with the arm state from the estimated capture time, then
+								runs actions <i>s</i> to <i>s</i>+15 of the returned plan, where <i>s</i> = min(<i>t</i>, <i>d&#770;</i>).
+								The cap matters at the start of an episode: an image cannot be older than the episode, so no action is
+								skipped that never had a chance to run.
+							</p>
+						</div>
+					</div>
+
+					<h3>Data</h3>
+					<p>
+						The estimator trains on 10,200 live episodes from 34 Meta-World tasks, where frozen SmolVLA acted on the
+						delayed image and every step records the true image age. The data is split by start position, and the door
+						and window task families are held out to test tasks the estimator never saw.
+					</p>
+
+					<hr />
+
+					<h2>Choosing each part with ablations</h2>
+
+					<p>
+						I changed one part of the estimator at a time and kept the data, training budget, and three seeds fixed.
+						A history that looks both ways in time gave the largest gain. The policy's own SigLIP image encoder was no
+						better than ResNet-18 and 3.2 times slower.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Estimator</th><th class="num">Age error, seen tasks</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>Original: ResNet-18, causal history CNN, MLP matcher</td><td class="num">58.5 ms</td></tr>
+								<tr><td>Swap image encoder for SigLIP (not adopted)</td><td class="num">59.6 ms</td></tr>
+								<tr><td>Bidirectional history encoder</td><td class="num">42.1 ms</td></tr>
+								<tr><td>+ self-attention matcher (best of seven matchers)</td><td class="num">37.8 ms</td></tr>
+								<tr class="best"><td>Final age estimator</td><td class="num">35.6 ms</td></tr>
+							</tbody>
+						</table>
+					</div>
+					<p style="font-size:0.85em;color:#717981;">
+						Mean absolute error on policy decisions after startup, averaged per task and over three seeds. One simulator
+						step is 12.5&nbsp;ms, so 35.6&nbsp;ms is under three steps. On the held-out task families the final model scores 47.4&nbsp;ms.
+					</p>
+
+					<hr />
+
+					<h2 id="results">Results in closed loop</h2>
+
+					<p>
+						Each controller drove the robot on six delay-sensitive tasks, with 20 seeds and five delays: 600 paired runs
+						per controller from the same starts, camera drops, and policy noise. Without correction, success falls fast once
+						the delay passes 50&nbsp;ms. With the learned estimate it stays within two points of exact delay knowledge on average.
+					</p>
+
+					<figure class="plain">
+						<img src="images/vla_fig_success_by_delay.png" alt="Task success against camera delay for four controllers. No correction falls to 30% at 200 ms. The final estimator holds 74%, near perfect delay knowledge at 81%." />
+						<figcaption>Task success by camera delay, mean of six tasks.</figcaption>
+					</figure>
+
+					<figure>
+						<img src="images/vla_result_button.gif" alt="The same five button-press runs with the learned estimate in control. All five press the button." />
+						<figcaption>The same five button-press runs as above, now with the learned estimate in control. All five press the button.</figcaption>
+					</figure>
+
+					<figure class="plain">
+						<img src="images/vla_fig_estimate_vs_true.png" alt="Estimated image age against true image age, for seen tasks and for held-out door and window tasks." />
+						<figcaption>Estimated against true delay, on seen tasks (left) and held-out door and window tasks (right). Short delays read slightly long, long delays slightly short.</figcaption>
+					</figure>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Controller</th><th class="num">All delays</th><th class="num">At 200 ms</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>No correction</td><td class="num">62.7%</td><td class="num">30.0%</td></tr>
+								<tr><td>Fixed 100 ms shift</td><td class="num">79.8%</td><td class="num">66.7%</td></tr>
+								<tr class="best"><td>Learned age estimator</td><td class="num">85.0%</td><td class="num">74.2%</td></tr>
+								<tr><td>Exact delay knowledge</td><td class="num">86.7%</td><td class="num">80.8%</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<h3>Where the remaining failures come from</h3>
+					<p>
+						Every run has a paired run with exact delay knowledge from the same start. Of the estimator's 90 failed runs,
+						74 also fail with the true delay, so the frozen policy misses them. Only 16 are the estimator's. Those come
+						mostly from one task: while the arm slows before pressing, every candidate age looks alike, the estimate reads
+						a few steps too young, and old actions replay. An uncertainty estimate could flag these phases for a safe
+						fallback.
+					</p>
+
+					<figure class="plain">
+						<img src="images/vla_fig_failures.png" alt="Breakdown of failed runs into those that also fail with exact delay knowledge and those caused by the estimate." />
+						<figcaption>Failure attribution against the exact-delay pair.</figcaption>
+					</figure>
+
+					<hr />
+
+					<h2 id="transfer">First estimator and a transfer test</h2>
+
+					<p>
+						Before the 34-task dataset existed, I trained the first delay estimators on one task, button press, from
+						160 synchronized episodes with delays added at training time. A position baseline predicted the gripper
+						position in the image and searched the history for the closest match. A learned matcher scored each
+						candidate delay from the image and the history instead.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Experiment</th><th class="num">Position baseline</th><th class="num">Learned matcher</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>Delay error on held-out button-press seeds</td><td class="num">4.1 ms</td><td class="num">1.7 ms</td></tr>
+								<tr><td>Delay guessed exactly</td><td class="num">70.4%</td><td class="num">86.3%</td></tr>
+								<tr><td>Faucet opening at 400 ms, no retraining (no correction: 0%)</td><td class="num">63%</td><td class="num">77%</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<p>
+						I then switched the delay between 200 and 400&nbsp;ms in the middle of a faucet reach. A single fixed offset,
+						tuned on eight validation seeds, opened 51 of 60 faucets, the learned matcher 47, and the true delay 54. That
+						honest negative result shaped the rest of the project: we moved to a multi-task dataset with varied delays and
+						measured every estimator against a fixed shift.
+					</p>
+
+					<hr />
+
+					<h2>My role</h2>
+
+					<p>
+						This was a four-person team project. I built the integration and benchmark: the single-camera Meta-World
+						baseline, the delay wrapper, and the delay-aligned execution. I trained the first delay estimators and ran
+						the faucet experiments, ran the image-encoder, history-encoder, and matcher ablations on the 34-task data, and
+						ran the closed-loop success study, the corrected reference controller, and the failure analysis. I also built
+						the project website and integrated the final report. Prakhar Mishra collected and released the 10,200-episode
+						dataset and trained the final age estimator. Shubha Tanaya built the matcher's camera path and the SigLIP
+						variant.
+					</p>
+
+					<ul class="tags">
+						<li>PyTorch</li>
+						<li>SmolVLA</li>
+						<li>LeRobot</li>
+						<li>Meta-World</li>
+						<li>MuJoCo</li>
+						<li>ResNet-18</li>
+						<li>SigLIP</li>
+						<li>Self-attention</li>
+						<li>Paired bootstrap evaluation</li>
+					</ul>
+
+				</article>
+			</div>
+
+			<footer id="footer">
+				<section class="split contact">
+					<section class="alt">
+						<h3>Contact</h3>
+						<p>If you would like to know more about this project, please reach out.</p>
+					</section>
+					<section>
+						<h3>Email</h3>
+						<p><a href="mailto:winston.doss@gmail.com">winston.doss@gmail.com</a></p>
+					</section>
+				</section>
+			</footer>
+
+			<div id="copyright">
+				<ul><li>&copy; Winston Doss</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+			</div>
+
+		</div>
+
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+
+	</body>
+</html>
