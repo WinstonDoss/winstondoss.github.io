@@ -1,0 +1,515 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+-->
+<html>
+	<head>
+		<title>RF-DETR Onboard a Drone | Winston Doss</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="description" content="Deploying RF-DETR person detection onboard a ModalAI Starling 2 Max drone (VOXL2, Adreno 650) with MNN and OpenCL FP16." />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			:root {
+				--accent: #18bfef;
+				--ink: #212931;
+				--muted: #717981;
+				--line: #dcdcdc;
+				--panel: #f6f8fa;
+				--good: #2e9e5b;
+				--bad: #c0392b;
+			}
+
+			.lede { font-size: 1.1em; line-height: 1.8; }
+
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1em;
+				margin: 2em 0 2.5em 0;
+			}
+			.stat {
+				border-top: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1em 0.9em 1em;
+			}
+			.stat .num {
+				display: block;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+				font-size: 1.9em;
+				font-weight: 900;
+				color: var(--ink);
+				line-height: 1.1;
+			}
+			.stat .lbl {
+				display: block;
+				font-size: 0.8em;
+				color: var(--muted);
+				line-height: 1.4;
+				margin-top: 0.35em;
+			}
+
+			.diagram { margin: 1.5em 0 0.5em 0; }
+			.diagram svg { width: 100%; height: auto; display: block; }
+			.caption, figure figcaption {
+				text-align: center;
+				font-style: italic;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin: 0.6em 0 1.5em 0;
+			}
+
+			.stage {
+				display: grid;
+				grid-template-columns: 3.2em 1fr;
+				gap: 0 1.2em;
+				margin-bottom: 2em;
+			}
+			.stage, .stage h3, .stage li { text-align: left; }
+			.stage .idx {
+				width: 2.4em; height: 2.4em;
+				border-radius: 50%;
+				background: var(--ink);
+				color: #fff;
+				font-weight: 900;
+				display: flex; align-items: center; justify-content: center;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+			}
+			.stage h3 { margin: 0.2em 0 0.5em 0; letter-spacing: 0.08em; }
+			.stage p { margin-bottom: 0.8em; }
+			.stage ul li { margin-bottom: 0.3em; }
+
+			figure { margin: 0; }
+			figure img { width: 100%; display: block; }
+
+			.pair {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5em;
+			}
+
+			.tbl th, .tbl td { text-align: left; }
+			.tbl td:first-child { color: var(--ink); font-weight: 600; }
+			.tbl td.num { white-space: nowrap; }
+			.tbl tr.win td { background: #eaf8fd; }
+			.verdict-yes { color: var(--good); font-weight: 700; }
+			.verdict-no { color: var(--bad); font-weight: 700; }
+
+			.note {
+				border-left: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 0.9em 1.2em;
+				font-size: 0.92em;
+				margin: 1em 0 2em 0;
+				text-align: left;
+			}
+
+			.tags { list-style: none; padding: 0; margin: 0 0 1em 0; display: flex; flex-wrap: wrap; gap: 0.5em; }
+			.tags li {
+				padding: 0.25em 0.8em;
+				border: 1px solid var(--line);
+				font-size: 0.8em;
+				letter-spacing: 0.03em;
+				margin: 0;
+			}
+
+			@media (max-width: 980px) {
+				.stats { grid-template-columns: repeat(2, 1fr); }
+			}
+			@media (max-width: 736px) {
+				.pair { grid-template-columns: 1fr; }
+				.stage { grid-template-columns: 1fr; }
+				.stage .idx { margin-bottom: 0.6em; }
+				.stat .num { font-size: 1.6em; }
+				.diagram { overflow-x: auto; }
+				.diagram svg { min-width: 680px; }
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+
+		<div id="wrapper" class="fade-in">
+
+			<div id="intro">
+				<h1>RF-DETR Onboard<br />a Drone</h1>
+				<p>Transformer person detection on the ModalAI Starling 2 Max (VOXL2)<br />
+				Team Chiron &middot; AirLab, Carnegie Mellon University &middot; Aug&ndash;Sep 2026</p>
+				<ul class="actions">
+					<li><a href="#header" class="button icon solid solo fa-arrow-down scrolly">Explore</a></li>
+				</ul>
+			</div>
+
+			<header id="header">
+				<a href="ongoingproject.html" class="logo">Back to Projects</a>
+			</header>
+
+			<nav id="nav">
+				<ul class="links">
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#backends">Backends</a></li>
+					<li><a href="#speed">Speed</a></li>
+					<li><a href="#yolo">RF-DETR vs YOLO</a></li>
+					<li><a href="#field">Field test</a></li>
+				</ul>
+			</nav>
+
+			<div id="main">
+				<article class="post featured">
+
+					<header class="major" id="overview">
+						<h2>A transformer detector<br />on a phone-class chip</h2>
+					</header>
+
+					<p class="lede">
+						Team Chiron's Starling drones must find casualties and fly toward them without a ground
+						computer in the loop. The only compute on board is a ModalAI VOXL2: a Qualcomm QRB5165 with an
+						Adreno 650 GPU, the class of chip found in a 2020 phone, cooled by a small heatsink. I deployed
+						RF-DETR Nano, a transformer-based detector, on that chip and raised its speed from
+						0.55&nbsp;Hz to 2.5&nbsp;Hz while its output stayed identical to the desktop reference.
+					</p>
+
+					<div class="stats">
+						<div class="stat"><span class="num">4.5&times;</span><span class="lbl">speedup: 0.55 Hz to 2.51 Hz sustained over a 5-minute run</span></div>
+						<div class="stat"><span class="num">824/824</span><span class="lbl">network operators on the Adreno 650 GPU, none on the CPU</span></div>
+						<div class="stat"><span class="num">26/26</span><span class="lbl">on-device output files byte-identical to the validated reference</span></div>
+						<div class="stat"><span class="num">9.5&times;</span><span class="lbl">higher AP50 than YOLO26n on 700 labelled onboard frames</span></div>
+					</div>
+
+					<p>
+						Detectors like YOLO are designed for this kind of hardware. RF-DETR is not. Its attention
+						layers and 300 learned queries use operators that most mobile runtimes either do not support
+						or move back to the CPU. The work was to find a runtime that keeps the whole network on the GPU,
+						prove that the converted model still gives the same answers, and then make it fast enough to be
+						useful.
+					</p>
+
+					<hr />
+
+					<h2>Pipeline</h2>
+
+					<div class="diagram">
+						<svg viewBox="0 0 960 290" role="img" aria-labelledby="dgTitle dgDesc" xmlns="http://www.w3.org/2000/svg">
+							<title id="dgTitle">Conversion and onboard inference pipeline</title>
+							<desc id="dgDesc">On the desktop, the PyTorch RF-DETR Nano checkpoint is exported to a patched ONNX graph and converted to an MNN FP16 model, checked against PyTorch at each step. On the drone, the newest camera frame is converted from NV12 to RGB, resized to 384 by 384 and normalized, then run on the Adreno 650 GPU through MNN OpenCL. Boxes are decoded and published as an overlay image and a CSV log.</desc>
+							<defs>
+								<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+									<path d="M0,0 L10,5 L0,10 z" fill="#717981"/>
+								</marker>
+							</defs>
+							<style>
+								.bx { fill: #ffffff; stroke: #212931; stroke-width: 2; }
+								.bxa { fill: #eaf8fd; stroke: #18bfef; stroke-width: 2; }
+								.bxs { fill: #f6f8fa; stroke: #c4c9ce; stroke-width: 1.5; stroke-dasharray: 5 4; }
+								.t { font: 700 15px 'Source Sans Pro', Helvetica, sans-serif; fill: #212931; }
+								.s { font: 400 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #555d65; }
+								.k { font: 700 11px 'Source Sans Pro', Helvetica, sans-serif; fill: #18bfef; letter-spacing: 1px; }
+								.ln { stroke: #717981; stroke-width: 1.8; fill: none; }
+								.chk { font: 700 11.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #2e9e5b; }
+							</style>
+
+							<text class="k" x="20" y="24">ON THE DESKTOP, ONCE</text>
+							<rect class="bxs" x="20" y="36" width="190" height="72" rx="4"/>
+							<text class="t" x="34" y="62">RF-DETR Nano</text>
+							<text class="s" x="34" y="82">PyTorch, COCO-pretrained</text>
+							<text class="s" x="34" y="98">384 &times; 384 input</text>
+
+							<rect class="bx" x="255" y="36" width="190" height="72" rx="4"/>
+							<text class="t" x="269" y="62">Patched ONNX</text>
+							<text class="s" x="269" y="82">graph cleaned for mobile</text>
+							<text class="chk" x="269" y="99">&#10003; matches PyTorch</text>
+
+							<rect class="bxa" x="490" y="36" width="210" height="72" rx="4"/>
+							<text class="t" x="504" y="62">MNN model, FP16</text>
+							<text class="s" x="504" y="82">108 MB, OpenCL kernels tuned</text>
+							<text class="chk" x="504" y="99">&#10003; 700-frame accuracy gate</text>
+
+							<path class="ln" d="M210,72 L251,72" marker-end="url(#ah)"/>
+							<path class="ln" d="M445,72 L486,72" marker-end="url(#ah)"/>
+							<path class="ln" d="M595,108 L595,170" marker-end="url(#ah)"/>
+							<text class="s" x="605" y="145">adb push</text>
+
+							<text class="k" x="20" y="160">ON THE DRONE, EVERY FRAME</text>
+							<rect class="bxs" x="20" y="174" width="150" height="82" rx="4"/>
+							<text class="t" x="34" y="200">Camera</text>
+							<text class="s" x="34" y="220">NV12 frames on</text>
+							<text class="s" x="34" y="237">an MPA pipe</text>
+
+							<rect class="bx" x="210" y="174" width="190" height="82" rx="4"/>
+							<text class="t" x="224" y="200">Preprocess</text>
+							<text class="s" x="224" y="220">newest frame only</text>
+							<text class="s" x="224" y="237">NV12&rarr;RGB, resize, normalize</text>
+
+							<rect class="bxa" x="440" y="174" width="270" height="82" rx="4"/>
+							<text class="t" x="456" y="200">MNN OpenCL on Adreno 650</text>
+							<text class="s" x="456" y="220">FP16, buffer storage</text>
+							<text class="s" x="456" y="237">824/824 ops on GPU</text>
+
+							<rect class="bx" x="750" y="174" width="190" height="82" rx="4"/>
+							<text class="t" x="764" y="200">Decode + publish</text>
+							<text class="s" x="764" y="220">overlay image pipe</text>
+							<text class="s" x="764" y="237">per-frame CSV + temps</text>
+
+							<path class="ln" d="M170,215 L206,215" marker-end="url(#ah)"/>
+							<path class="ln" d="M400,215 L436,215" marker-end="url(#ah)"/>
+							<path class="ln" d="M710,215 L746,215" marker-end="url(#ah)"/>
+							<text class="chk" x="224" y="276">&#10003; bit-identical to desktop</text>
+							<text class="chk" x="764" y="276">&#10003; byte-identical output</text>
+						</svg>
+					</div>
+					<p class="caption">Every step that changes the numbers has a check against the PyTorch reference before the next step starts.</p>
+
+					<hr />
+
+					<h2 id="backends">Five backends ruled out by measurement</h2>
+
+					<p>
+						I tested each runtime the VOXL2 offers before choosing one. Each row below ended on a measured
+						result, not on a guess.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="tbl">
+							<thead>
+								<tr><th>Backend</th><th>What happened</th><th>Verdict</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>TFLite GPU delegate</td><td>Only 35 of 1,508 operators ran on the GPU. The ONNX to TensorFlow step also changed the outputs: 19 people found instead of 20 on the test images.</td><td class="verdict-no">Rejected</td></tr>
+								<tr><td>NNAPI, FP32</td><td>0.16&times; to 0.38&times; the speed of the CPU.</td><td class="verdict-no">Rejected</td></tr>
+								<tr><td>QNN (Hexagon DSP)</td><td>This board has Hexagon v66. The tensor accelerator path needs v68 or newer.</td><td class="verdict-no">Rejected</td></tr>
+								<tr><td>INT8 quantization</td><td>Confidence on a clear person fell from 0.849 to 0.025. The classifier did not survive.</td><td class="verdict-no">Rejected</td></tr>
+								<tr><td>Vulkan</td><td>The loader exists, but the board has no Vulkan driver.</td><td class="verdict-no">Rejected</td></tr>
+								<tr class="win"><td>MNN + OpenCL, FP16</td><td>All 824 operators on the GPU, with no CPU&ndash;GPU hand-offs, and accuracy within the gate.</td><td class="verdict-yes">Chosen</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<p>
+						A profile of the chosen model also gave a hard ceiling: even with zero overhead, the GPU cannot
+						run this network faster than 8.48&nbsp;Hz. A 10&nbsp;Hz target was not possible on any backend, which
+						settled that discussion with a number.
+					</p>
+
+					<hr />
+
+					<h2>Proving the model did not change</h2>
+
+					<div class="stage">
+						<div class="idx">1</div>
+						<div>
+							<h3>Catch the bad conversion early</h3>
+							<p>
+								The first converted model passed a quick look and failed the strict check. I traced the
+								difference to the ONNX to TensorFlow step, not to the image code or to FP16. That result
+								stopped a model that would have missed people from reaching the drone, and it moved the
+								work to MNN.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">2</div>
+						<div>
+							<h3>Gate on the application, not only on tensors</h3>
+							<p>
+								Before any speed work, I froze a seven-condition accuracy gate on 700 human-labelled frames
+								from the drone camera (5,649 people). The converted model must stay within a small margin of
+								PyTorch on F1, recall, small-person recall, and AP50, and add no new false detections on
+								empty frames.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">3</div>
+						<div>
+							<h3>Match the device to the desktop, byte for byte</h3>
+							<p>
+								On the drone, resize and normalization are bit-identical to the desktop reference on 13 of
+								13 frames. The NV12 camera conversion stays within a measured bound. All 26 output files
+								from the full on-device pipeline are byte-identical to the validated reference run, and the
+								C++ box decoder matches the Python one to within 5&times;10<sup>&minus;7</sup> pixels.
+							</p>
+						</div>
+					</div>
+
+					<hr />
+
+					<h2 id="speed">From 0.55 Hz to 2.5 Hz</h2>
+
+					<p>
+						The first working MNN build sustained about 0.55&ndash;0.60&nbsp;Hz over five minutes. I then tuned
+						how MNN runs on the Adreno: lower-precision FP16 math, the widest kernel auto-tuning search,
+						and buffer storage in place of image textures. I did not change the graph, the weights, the
+						input size, or any clock or thermal setting. The tuned build completed 753 frames in 300&nbsp;s,
+						or 2.51&nbsp;Hz, and still passed the accuracy gate.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="tbl">
+							<thead>
+								<tr><th>Measure</th><th>Value</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>Sustained rate, first build (5-minute run)</td><td class="num">0.55&ndash;0.60 Hz</td></tr>
+								<tr><td>Sustained rate, tuned build (5-minute run)</td><td class="num">2.51 Hz</td></tr>
+								<tr><td>Rate in the first minute, cool chip</td><td class="num">3.42 Hz</td></tr>
+								<tr><td>Rate in the last minute, hot chip</td><td class="num">1.97 Hz</td></tr>
+								<tr><td>Camera-to-publish latency, cold / hot</td><td class="num">383 ms / 676 ms</td></tr>
+								<tr><td>Theoretical ceiling on this GPU</td><td class="num">8.48 Hz</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div class="note">
+						The real limit is heat. The die reached 108&nbsp;&deg;C and had not leveled off, and the GPU clock
+						dropped from 587 to about 440&nbsp;MHz. YOLO26n reached 100&nbsp;&deg;C in 65&nbsp;s, so a smaller
+						detector does not solve this. I recommended running the detector on a fixed duty cycle as a
+						condition for flight.
+					</div>
+
+					<hr />
+
+					<h2 id="yolo">Why not just use YOLO?</h2>
+
+					<p>
+						The obvious question was whether a YOLO model would be the better choice, since it runs faster.
+						I ran YOLO26n through the same harness: the same newest-frame buffer, the same NV12 conversion,
+						the same timing definitions, and each model's own official decoding. YOLO got its own best-F1
+						threshold, which is the most generous reading for it.
+					</p>
+
+					<figure>
+						<img src="images/voxl/throughput_vs_accuracy.png" alt="Scatter plot: RF-DETR Nano at 1.97 Hz end-to-end with AP50 0.0963, YOLO26n at 4.89 Hz with AP50 0.0102" loading="lazy" />
+						<figcaption>YOLO26n runs about 2.5&times; faster end to end but has 9.5&times; lower AP50 on 700 human-labelled onboard frames.</figcaption>
+					</figure>
+
+					<div class="pair">
+						<figure>
+							<img src="images/voxl/aerial_rfdetr_vs_yolo.png" alt="Three panels of an aerial frame: ground truth with 13 people, RF-DETR finding 4, YOLO26n finding 0" loading="lazy" />
+							<figcaption>Aerial frame, 13 people. RF-DETR (cyan) finds 4; YOLO26n (orange) finds 0. Red boxes are misses.</figcaption>
+						</figure>
+						<figure>
+							<img src="images/voxl/starling_rfdetr_vs_yolo.png" alt="Three panels of a Starling camera frame: 6 people, RF-DETR finds 5, YOLO26n finds 2" loading="lazy" />
+							<figcaption>Starling camera frame, 6 people. RF-DETR finds 5 (3 of 4 small); YOLO26n finds 2.</figcaption>
+						</figure>
+					</div>
+
+					<p>
+						I kept RF-DETR. A detector that runs at 5&nbsp;Hz but cannot see a person far away gives the drone
+						nothing to fly toward. A casualty does not move, so a lower frame rate costs much less during
+						search than missed people do.
+					</p>
+
+					<hr />
+
+					<h2 id="field">Outdoor field test</h2>
+
+					<p>
+						On 14 September 2026 we ran the comparison outdoors on the drone's own camera, with a person
+						lying face-up on grass at 3, 5, 10, and 20&nbsp;m. Each case was short, so RF-DETR stayed near its
+						cool-chip rate of about 3.3&nbsp;Hz. I packaged both detectors as a self-contained bundle with a one-command
+						provisioning script, live temperature monitoring, and a protocol that alternates the detector
+						order so that heat does not decide the result.
+					</p>
+
+					<div class="pair">
+						<figure>
+							<img src="images/voxl/field_supine_3m.png" alt="Onboard frame with RF-DETR box on a person lying on grass at 3 m, confidence 0.90" loading="lazy" />
+							<figcaption>3 m, face-up on grass: RF-DETR at 0.90 confidence</figcaption>
+						</figure>
+						<figure>
+							<img src="images/voxl/field_supine_5m.png" alt="Onboard frame with RF-DETR box on a person lying on grass at 5 m, confidence 0.83" loading="lazy" />
+							<figcaption>5 m, face-up on grass: RF-DETR at 0.83 confidence</figcaption>
+						</figure>
+					</div>
+
+					<div class="table-wrapper">
+						<table class="tbl">
+							<thead>
+								<tr><th>Distance</th><th>RF-DETR frames with a person</th><th>YOLO26n frames with a person</th><th>RF-DETR rate</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>3 m</td><td class="num">30.1%</td><td class="num">2.2%</td><td class="num">3.3 Hz</td></tr>
+								<tr><td>5 m</td><td class="num">43.7%</td><td class="num">0.1%</td><td class="num">3.3 Hz</td></tr>
+								<tr><td>10 m</td><td class="num">9.3%</td><td class="num">0.2%</td><td class="num">3.3 Hz</td></tr>
+								<tr><td>20 m</td><td class="num">34.5%</td><td class="num">3.8%</td><td class="num">3.3 Hz</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div class="note">
+						These counts include false positives. At 10 and 20&nbsp;m, several RF-DETR boxes landed on a
+						bollard, so those rows overstate true detections, and the two detectors started those cases at
+						different temperatures. The clear result is at 3 and 5&nbsp;m, where both models saw the same
+						scene at the same temperature.
+					</div>
+
+					<h3>What this does not solve</h3>
+					<p>
+						Both models were COCO-pretrained and not fine-tuned for this camera. On the 700 onboard frames,
+						RF-DETR Nano found only 8.8% of people and 4.2% of small, distant people. Close range is reliable
+						(176 of 176 consecutive live frames at about 0.90 confidence), but range is the open problem. The
+						next step is a detector fine-tuned on our aerial data, deployed through this same validated path.
+					</p>
+
+					<hr />
+
+					<h2>My role</h2>
+
+					<p>
+						I owned this deployment from start to finish. I profiled the VOXL2, exported and patched the
+						model, tested each of the six backends, wrote the accuracy gate and the parity checks, cross-built
+						MNN for the board, tuned the OpenCL configuration, measured the thermal behavior, ran the
+						RF-DETR versus YOLO26n study, and built the field-test bundle and protocol.
+					</p>
+
+					<ul class="tags">
+						<li>RF-DETR</li>
+						<li>MNN</li>
+						<li>OpenCL</li>
+						<li>FP16</li>
+						<li>ONNX</li>
+						<li>TFLite</li>
+						<li>NNAPI / QNN</li>
+						<li>C++</li>
+						<li>Python</li>
+						<li>ModalAI VOXL2</li>
+						<li>Qualcomm QRB5165 / Adreno 650</li>
+						<li>YOLO26n</li>
+					</ul>
+
+				</article>
+			</div>
+
+			<footer id="footer">
+				<section class="split contact">
+					<section class="alt">
+						<h3>Contact</h3>
+						<p>If you would like to know more about this project, please reach out.</p>
+					</section>
+					<section>
+						<h3>Email</h3>
+						<p><a href="mailto:winston.doss@gmail.com">winston.doss@gmail.com</a></p>
+					</section>
+				</section>
+			</footer>
+
+			<div id="copyright">
+				<ul><li>&copy; Winston Doss</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+			</div>
+
+		</div>
+
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+
+	</body>
+</html>
