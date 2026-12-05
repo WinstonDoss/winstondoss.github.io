@@ -1,0 +1,567 @@
+<!DOCTYPE HTML>
+<!--
+	Massively by HTML5 UP
+	html5up.net | @ajlkn
+	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
+-->
+<html>
+	<head>
+		<title>Casualty Movement Detection | Winston Doss</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="description" content="Detecting casualty movement from aerial drone video with RF-DETR segmentation and UFM dense optical flow, for the DARPA Triage Challenge." />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			:root {
+				--accent: #18bfef;
+				--ink: #212931;
+				--muted: #717981;
+				--line: #dcdcdc;
+				--panel: #f6f8fa;
+				--moving: #2a9d4b;
+				--still: #e07a2f;
+				--unknown: #9aa3ae;
+			}
+
+			.lede { font-size: 1.1em; line-height: 1.8; }
+
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 1em;
+				margin: 2em 0 2.5em 0;
+			}
+			.stat {
+				border-top: 3px solid var(--accent);
+				background: var(--panel);
+				padding: 1em 1em 0.9em 1em;
+			}
+			.stat .num {
+				display: block;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+				font-size: 1.9em;
+				font-weight: 900;
+				color: var(--ink);
+				line-height: 1.1;
+			}
+			.stat .lbl {
+				display: block;
+				font-size: 0.8em;
+				color: var(--muted);
+				line-height: 1.4;
+				margin-top: 0.35em;
+			}
+
+			.diagram { margin: 1.5em 0 0.5em 0; }
+			.diagram svg { width: 100%; height: auto; display: block; }
+			.caption {
+				text-align: center;
+				font-style: italic;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin: 0.6em 0 1.5em 0;
+			}
+
+			.stage {
+				display: grid;
+				grid-template-columns: 3.2em 1fr;
+				gap: 0 1.2em;
+				margin-bottom: 2em;
+			}
+			.stage, .stage h3, .stage li { text-align: left; }
+			.stage .idx {
+				width: 2.4em; height: 2.4em;
+				border-radius: 50%;
+				background: var(--ink);
+				color: #fff;
+				font-weight: 900;
+				display: flex; align-items: center; justify-content: center;
+				font-family: "Source Sans Pro", Helvetica, sans-serif;
+			}
+			.stage h3 { margin: 0.2em 0 0.5em 0; letter-spacing: 0.08em; }
+			.stage p { margin-bottom: 0.8em; }
+			.stage ul { margin-bottom: 0.4em; }
+			.stage ul li { margin-bottom: 0.3em; }
+
+			figure { margin: 0; }
+			figure video, figure img {
+				width: 100%;
+				display: block;
+				background: #000;
+			}
+			figcaption {
+				text-align: center;
+				font-style: italic;
+				font-size: 0.85em;
+				color: var(--muted);
+				margin-top: 0.5em;
+			}
+			.media-grid {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5em;
+			}
+			.figure-block { margin: 1.5em 0 2em 0; }
+
+			.states { display: flex; flex-wrap: wrap; gap: 0.6em; margin: 0 0 1.5em 0; padding: 0; list-style: none; }
+			.states li {
+				margin: 0;
+				padding: 0.3em 0.9em;
+				font-size: 0.8em;
+				font-weight: 700;
+				letter-spacing: 0.06em;
+				color: #fff;
+			}
+			.states .m { background: var(--moving); }
+			.states .s { background: var(--still); }
+			.states .u { background: var(--unknown); }
+
+			.results th, .results td { text-align: left; }
+			.results td:first-child { color: var(--ink); font-weight: 600; }
+			.results td:last-child { white-space: nowrap; }
+
+			.timeline { list-style: none; padding: 0; margin: 0 0 1em 0; border-left: 3px solid var(--line); }
+			.timeline li { position: relative; padding: 0 0 1.4em 1.5em; margin: 0; text-align: left; }
+			.timeline li::before {
+				content: ""; position: absolute; left: -9px; top: 0.45em;
+				width: 15px; height: 15px; border-radius: 50%;
+				background: #fff; border: 3px solid var(--accent);
+			}
+			.timeline .when {
+				display: block; font-size: 0.75em; font-weight: 700;
+				letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+			}
+			.timeline strong { display: block; margin: 0.15em 0 0.3em 0; }
+
+			.note {
+				border-left: 3px solid var(--line);
+				padding: 0.2em 0 0.2em 1em;
+				color: var(--muted);
+				text-align: left;
+			}
+
+			.tags { list-style: none; padding: 0; margin: 0 0 1em 0; display: flex; flex-wrap: wrap; gap: 0.5em; }
+			.tags li {
+				padding: 0.25em 0.8em;
+				border: 1px solid var(--line);
+				font-size: 0.8em;
+				letter-spacing: 0.03em;
+				margin: 0;
+			}
+
+			@media (max-width: 980px) {
+				.stats { grid-template-columns: repeat(2, 1fr); }
+			}
+			@media (max-width: 736px) {
+				.media-grid { grid-template-columns: 1fr; }
+				.stage { grid-template-columns: 1fr; }
+				.stage .idx { margin-bottom: 0.6em; }
+				.stat .num { font-size: 1.6em; }
+				.diagram { overflow-x: auto; }
+				.diagram svg { min-width: 680px; }
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+
+		<div id="wrapper" class="fade-in">
+
+			<!-- Intro -->
+			<div id="intro">
+				<h1>Casualty Movement<br />Detection</h1>
+				<p>Telling a moving casualty from a still one, in video from a moving drone<br />
+				Team Chiron &middot; AirLab, Carnegie Mellon University &middot; DARPA Triage Challenge &middot; 2026</p>
+				<ul class="actions">
+					<li><a href="#header" class="button icon solid solo fa-arrow-down scrolly">Explore</a></li>
+				</ul>
+			</div>
+
+			<header id="header">
+				<a href="ongoingproject.html" class="logo">Back to Projects</a>
+			</header>
+
+			<nav id="nav">
+				<ul class="links">
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#pipeline">Pipeline</a></li>
+					<li><a href="#journey">How it evolved</a></li>
+					<li><a href="#results">Results</a></li>
+				</ul>
+			</nav>
+
+			<div id="main">
+				<article class="post featured">
+
+					<!-- Overview -->
+					<header class="major" id="overview">
+						<h2>Did the casualty<br />move?</h2>
+					</header>
+
+					<p class="lede">
+						In the DARPA Triage Challenge, a drone flies to each casualty and records a short video from above.
+						One question the triage report must answer is whether the person moved. Movement is a sign of a
+						motor response, and it matters most for a person lying on the ground. I built the detector that
+						answers this question from the drone's video. It runs on Team Chiron's GPU servers and returns one
+						of three answers for each clip.
+					</p>
+
+					<ul class="states">
+						<li class="m">MOVING</li>
+						<li class="s">NO MOVEMENT DETECTED</li>
+						<li class="u">UNKNOWN</li>
+					</ul>
+
+					<p>
+						The hard part is that everything in a drone video moves. The drone drifts, climbs, and turns, so the
+						casualty, the grass, and the tarp all slide across the image together. A real movement can be a hand
+						twitch of less than one pixel. The detector has to separate the casualty's own motion from the
+						camera's motion. When the video cannot support an answer, it must say UNKNOWN. A false "no movement"
+						or a false "moving" both mislead the medics, so UNKNOWN is a valid result, not a failure.
+					</p>
+
+					<div class="stats">
+						<div class="stat"><span class="num">0 / 8</span><span class="lbl">false alarms on clips of still people and mannequins</span></div>
+						<div class="stat"><span class="num">8 / 8</span><span class="lbl">movement clips caught, among the clips that got an answer</span></div>
+						<div class="stat"><span class="num">0.9&nbsp;px</span><span class="lbl">size of a brief hand twitch the final detector confirmed</span></div>
+						<div class="stat"><span class="num">~1&nbsp;min</span><span class="lbl">per clip on an NVIDIA DGX Spark, end to end through the triage service</span></div>
+					</div>
+
+					<figure class="figure-block">
+						<video controls playsinline muted loop preload="metadata" poster="images/movement/twitch-poster.jpg">
+							<source src="images/movement/twitch-flow.mp4" type="video/mp4">
+						</video>
+						<figcaption>A brief hand twitch. Left: raw dense flow, where the drone's motion moves every pixel. Right: flow measured relative to the body, where only the twitching hand remains (green circle).</figcaption>
+					</figure>
+
+					<hr />
+
+					<!-- Pipeline -->
+					<h2 id="pipeline">Pipeline</h2>
+
+					<p>
+						The detector is a model service in Team Chiron's physiology stack. The resource allocator sends it
+						a clip of one casualty, cut from the drone's video by the clip writer. The clip writer aligns each
+						frame on the ground and records when each frame was captured. The detector returns a typed result
+						that goes to the database and the triage report.
+					</p>
+
+					<div class="diagram">
+						<svg viewBox="0 0 960 330" role="img" aria-labelledby="dgTitle dgDesc" xmlns="http://www.w3.org/2000/svg">
+							<title id="dgTitle">Movement detection pipeline</title>
+							<desc id="dgDesc">A ground-aligned casualty clip goes to RF-DETR segmentation and pose, which give the person's mask and body parts. UFM computes dense optical flow forward and backward between frame pairs. The flow is compared against the ground and against the torso. Three tests look for walking, limb movement and brief twitches. A still answer needs full coverage and image agreement. The result is MOVING, NO MOVEMENT DETECTED or UNKNOWN.</desc>
+							<defs>
+								<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+									<path d="M0,0 L10,5 L0,10 z" fill="#717981"/>
+								</marker>
+							</defs>
+							<style>
+								.bx { fill: #ffffff; stroke: #212931; stroke-width: 2; }
+								.bxa { fill: #eaf8fd; stroke: #18bfef; stroke-width: 2; }
+								.bxs { fill: #f6f8fa; stroke: #c4c9ce; stroke-width: 1.5; stroke-dasharray: 5 4; }
+								.t { font: 700 15px 'Source Sans Pro', Helvetica, sans-serif; fill: #212931; }
+								.s { font: 400 12.5px 'Source Sans Pro', Helvetica, sans-serif; fill: #555d65; }
+								.k { font: 700 11px 'Source Sans Pro', Helvetica, sans-serif; fill: #18bfef; letter-spacing: 1px; }
+								.ln { stroke: #717981; stroke-width: 1.8; fill: none; }
+							</style>
+
+							<text class="k" x="20" y="28">INPUT</text>
+							<rect class="bxs" x="20" y="40" width="160" height="100" rx="4"/>
+							<text class="t" x="34" y="66">Casualty clip</text>
+							<text class="s" x="34" y="86">drone EO video, cropped</text>
+							<text class="s" x="34" y="103">ground-aligned frames</text>
+							<text class="s" x="34" y="120">capture time per frame</text>
+
+							<text class="k" x="215" y="28">1 &middot; SEGMENT</text>
+							<rect class="bx" x="215" y="40" width="165" height="100" rx="4"/>
+							<text class="t" x="229" y="66">RF-DETR + pose</text>
+							<text class="s" x="229" y="86">person mask per frame</text>
+							<text class="s" x="229" y="103">head, torso, limbs</text>
+							<text class="s" x="229" y="120">one linked identity</text>
+
+							<text class="k" x="415" y="28">2 &middot; DENSE FLOW</text>
+							<rect class="bxa" x="415" y="40" width="190" height="100" rx="4"/>
+							<text class="t" x="431" y="66">UFM optical flow</text>
+							<text class="s" x="431" y="86">every pixel, frame pairs</text>
+							<text class="s" x="431" y="103">forward + backward</text>
+							<text class="s" x="431" y="120">consistency check</text>
+
+							<text class="k" x="640" y="28">3 &middot; COMPENSATE</text>
+							<rect class="bx" x="640" y="40" width="300" height="100" rx="4"/>
+							<text class="t" x="656" y="66">Remove the camera's motion</text>
+							<text class="s" x="656" y="86">whole body relative to the ground</text>
+							<text class="s" x="656" y="103">limbs and head relative to the torso</text>
+							<text class="s" x="656" y="120">reject body / ground disagreement</text>
+
+							<text class="k" x="20" y="188">4 &middot; DECIDE</text>
+							<rect class="bx" x="20" y="200" width="200" height="100" rx="4"/>
+							<text class="t" x="34" y="226">Gross motion</text>
+							<text class="s" x="34" y="246">the body shifts against</text>
+							<text class="s" x="34" y="263">the ground: walking,</text>
+							<text class="s" x="34" y="280">rolling, sitting up</text>
+
+							<rect class="bx" x="240" y="200" width="200" height="100" rx="4"/>
+							<text class="t" x="254" y="226">Local motion</text>
+							<text class="s" x="254" y="246">a limb or the head</text>
+							<text class="s" x="254" y="263">departs from the</text>
+							<text class="s" x="254" y="280">dominant body motion</text>
+
+							<rect class="bx" x="460" y="200" width="200" height="100" rx="4"/>
+							<text class="t" x="474" y="226">Twitch</text>
+							<text class="s" x="474" y="246">short verified bursts</text>
+							<text class="s" x="474" y="263">of sub-pixel motion</text>
+							<text class="s" x="474" y="280">on one body part</text>
+
+							<rect class="bxs" x="700" y="190" width="240" height="120" rx="4"/>
+							<text class="t" x="716" y="216">Result</text>
+							<text class="s" x="716" y="238">any test confirms &rarr; MOVING</text>
+							<text class="s" x="716" y="257">quiet, full coverage, image</text>
+							<text class="s" x="716" y="274">agrees &rarr; NO MOVEMENT DETECTED</text>
+							<text class="s" x="716" y="295">otherwise &rarr; UNKNOWN + reason</text>
+
+							<path class="ln" d="M180,90 L211,90" marker-end="url(#ah)"/>
+							<path class="ln" d="M380,90 L411,90" marker-end="url(#ah)"/>
+							<path class="ln" d="M605,90 L636,90" marker-end="url(#ah)"/>
+							<path class="ln" d="M790,140 L790,165 L120,165 L120,196" marker-end="url(#ah)"/>
+							<path class="ln" d="M340,165 L340,196" marker-end="url(#ah)"/>
+							<path class="ln" d="M560,165 L560,196" marker-end="url(#ah)"/>
+							<path class="ln" d="M660,250 L696,250" marker-end="url(#ah)"/>
+						</svg>
+					</div>
+					<p class="caption">Each test can confirm movement. A still answer needs the stricter evidence, and anything in between becomes UNKNOWN with a stated reason.</p>
+
+					<div class="stage">
+						<div class="idx">1</div>
+						<div>
+							<h3>Find the person and their body parts</h3>
+							<p>
+								RF-DETR segmentation gives the casualty's mask in every sampled frame, and a pose model places
+								the head, torso, and limbs. Only one linked identity counts as the target. If another person
+								walks through, or the target cannot be followed across frames, the clip becomes UNKNOWN. It
+								does not guess.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">2</div>
+						<div>
+							<h3>Measure motion at every pixel</h3>
+							<p>
+								UFM, a dense correspondence model from CMU AirLab, computes optical flow between pairs of
+								frames in both directions. A pixel counts only where the forward and backward flow agree. This
+								gives motion for every pixel of the body and the ground, including thin limbs and low-texture
+								clothing where sparse feature tracks fail.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">3</div>
+						<div>
+							<h3>Take out the drone's motion</h3>
+							<p>
+								The detector fits the motion of the ground around the person and measures the whole body
+								relative to it. It also measures each limb and the head relative to the torso, which cancels
+								any camera motion that moves the whole body at once. Where the body and the ground disagree in
+								a way that camera motion can explain, for example parallax as the drone travels, the
+								evidence is rejected.
+							</p>
+						</div>
+					</div>
+
+					<div class="stage">
+						<div class="idx">4</div>
+						<div>
+							<h3>Decide, or say UNKNOWN</h3>
+							<p>
+								Three tests look for movement: gross motion of the body against the ground, local motion of a
+								limb or the head, and short twitch bursts. Any confirmed test returns MOVING with the time,
+								body part, and size of each event. NO MOVEMENT DETECTED needs more: quiet flow across the
+								clip, enough usable ground and body pixels, and an image check that the warped frames really
+								match. Otherwise the answer is UNKNOWN, with a reason such as no person, short clip, or camera
+								fit failed.
+							</p>
+						</div>
+					</div>
+
+					<hr />
+
+					<!-- Journey -->
+					<h2 id="journey">How it evolved</h2>
+
+					<p>
+						The detector went through three versions in about four weeks. Each change came from a failure on
+						real field clips.
+					</p>
+
+					<ul class="timeline">
+						<li>
+							<span class="when">Early October &middot; prototype</span>
+							<strong>Sparse tracks against the ground</strong>
+							The first version stabilized each window on the ground plane, tracked up to 1,000 corner points
+							on the body with a forward and backward check, and compared them with texture-matched ground
+							patches. I measured its sensitivity by pasting synthetic hand moves into real frames. It caught
+							moves of 3.1 pixels (about 1.5 cm) 80% of the time and gave no false alarms on held-out still
+							targets. But manual zoom during the flights made most windows UNKNOWN.
+						</li>
+						<li>
+							<span class="when">Mid October &middot; integration</span>
+							<strong>Making it work on real clips</strong>
+							In the live system, the clips came pre-aligned and tightly cropped. I removed a second
+							stabilization pass that fought the clip writer's own alignment, and I stopped enlarging small
+							crops. Enlarging a 192-pixel crop 6.6 times smoothed the ground until no trackable points
+							remained. With these fixes, a wider movement-only crop answered all eight control clips
+							correctly.
+						</li>
+						<li>
+							<span class="when">Late October &middot; failure analysis</span>
+							<strong>Parallax and tiny crops</strong>
+							Field clips from a practice run exposed two limits. When the drone travels, raised body parts
+							slide against the ground (parallax), which caused one false alarm. On small crops, the
+							sparse tracker found no ground patches at all, so a walking casualty came back UNKNOWN.
+						</li>
+						<li>
+							<span class="when">November &middot; final detector</span>
+							<strong>Dense flow with UFM</strong>
+							I replaced the sparse tracker with UFM dense flow and added the separate gross, local, and twitch
+							tests. The walking casualty, the subtle head movement, and the hand twitch all became MOVING,
+							and the still mannequin became NO MOVEMENT DETECTED. UFM became the service default, with the
+							old tracker kept as an explicit rollback.
+						</li>
+					</ul>
+
+					<div class="media-grid figure-block">
+						<figure>
+							<img src="images/movement/ground-strip.jpg" alt="Three views of the same clip. Red marks where ground reference is not allowed. The enlarged tight crop and the native tight crop leave no usable ground. The wider crop leaves room for yellow ground patches." loading="lazy" />
+							<figcaption>Why crop size mattered. Red areas cannot be used as ground reference. Only the wider crop (right) leaves room for ground patches (yellow).</figcaption>
+						</figure>
+						<figure>
+							<img src="images/movement/crops.jpg" alt="Four crops of the same frame of a standing person, from a tight crop with a drawn box to a wide crop with padding." loading="lazy" />
+							<figcaption>The same frame at four crop sizes, from the original tight crop to a crop with twice the padding.</figcaption>
+						</figure>
+					</div>
+
+					<hr />
+
+					<!-- Results -->
+					<h2 id="results">Results</h2>
+
+					<p>
+						The final detector ran on 18 labeled clips through the full service path on a DGX Spark: the
+						allocator, HTTP, storage, GPU inference, and the database. The clips include field casualties
+						from practice runs, a still mannequin, and scripted control recordings with breathing, breath
+						holds, and limb movements.
+					</p>
+
+					<div class="table-wrapper">
+						<table class="results">
+							<thead>
+								<tr><th>Measure</th><th>Value</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>False alarms on still clips</td><td>0 of 8</td></tr>
+								<tr><td>Precision on clips with an answer</td><td>8 of 8</td></tr>
+								<tr><td>Recall on clips with an answer</td><td>8 of 8</td></tr>
+								<tr><td>Clips that got an answer</td><td>11 of 18</td></tr>
+								<tr><td>Movement missed, counting UNKNOWN as a miss</td><td>2 of 10</td></tr>
+								<tr><td>Time per clip through the full service</td><td>27&ndash;76 s</td></tr>
+							</tbody>
+						</table>
+					</div>
+
+					<p class="note">
+						These 18 clips are development data, so these numbers are not an independent validation. The
+						seven UNKNOWN clips include three still controls and four very short clips from a later flight.
+						The detector held back on those clips instead of guessing.
+					</p>
+
+					<hr />
+
+					<!-- Media -->
+					<h2 id="media">Field clips</h2>
+
+					<div class="media-grid">
+						<figure>
+							<video controls playsinline muted loop preload="metadata" poster="images/movement/walking-poster.jpg">
+								<source src="images/movement/walking-flow.mp4" type="video/mp4">
+							</video>
+							<figcaption>Walking casualty. The old check accepted only 3% of the target's flow and returned UNKNOWN. Ground-compensated flow confirms the walk.</figcaption>
+						</figure>
+						<figure>
+							<video controls playsinline muted loop preload="metadata" poster="images/movement/still-poster.jpg">
+								<source src="images/movement/still-flow.mp4" type="video/mp4">
+							</video>
+							<figcaption>Still mannequin. Raw flow (left) includes the drone's drift. After compensation (right), nothing on the body passes, so the answer is NO MOVEMENT DETECTED.</figcaption>
+						</figure>
+						<figure>
+							<video controls playsinline muted loop preload="metadata" poster="images/movement/head-poster.jpg">
+								<source src="images/movement/head-flow.mp4" type="video/mp4">
+							</video>
+							<figcaption>Subtle head and upper-body movement on a 152-pixel crop. Head flow departs from the body while the ground stays quiet.</figcaption>
+						</figure>
+						<figure>
+							<img src="images/movement/twitch-poster.jpg" alt="Before and after frames of the twitch clip. Before: raw flow arrows everywhere. After: only the hand region is marked." loading="lazy" />
+							<figcaption>The twitch frame. Image error between frames dropped from 15.1 to 7.5 after the UFM warp, which confirms that the flow fits the frames.</figcaption>
+						</figure>
+					</div>
+
+					<hr />
+
+					<!-- Role -->
+					<h2>My role</h2>
+
+					<p>
+						I designed and built the detector, from the first prototype to the service default. I set up the
+						sensitivity test with synthetic hand moves, diagnosed the field failures, and integrated UFM dense
+						flow with the gross, local, and twitch tests. I also integrated the detector with the clip writer
+						and the resource allocator, carried each frame's capture time through to the measurement, and
+						deployed it on the DGX Spark servers. I made the "unknown" result explicit throughout, so the
+						triage report can show a clip as unassessable instead of trusting a guess.
+					</p>
+
+					<ul class="tags">
+						<li>Python</li>
+						<li>PyTorch</li>
+						<li>RF-DETR</li>
+						<li>UFM dense optical flow</li>
+						<li>OpenCV</li>
+						<li>Lucas&ndash;Kanade tracking</li>
+						<li>NVIDIA DGX Spark</li>
+						<li>Docker</li>
+						<li>PostgreSQL</li>
+						<li>ROS 2</li>
+					</ul>
+
+				</article>
+			</div>
+
+			<footer id="footer">
+				<section class="split contact">
+					<section class="alt">
+						<h3>Contact</h3>
+						<p>If you would like to know more about this project, please reach out.</p>
+					</section>
+					<section>
+						<h3>Email</h3>
+						<p><a href="mailto:winston.doss@gmail.com">winston.doss@gmail.com</a></p>
+					</section>
+				</section>
+			</footer>
+
+			<div id="copyright">
+				<ul><li>&copy; Winston Doss</li><li>Design: <a href="https://html5up.net">HTML5 UP</a></li></ul>
+			</div>
+
+		</div>
+
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+
+	</body>
+</html>
